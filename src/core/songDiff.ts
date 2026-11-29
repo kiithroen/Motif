@@ -69,55 +69,54 @@ export function computeSongDiff(
   const changedMelodyIds = new Set<string>();
   const removedMelodyNotes: NoteEvent[] = [];
 
-  const beforeById = new Map<string, NoteEvent>();
-  for (const n of before.melody) beforeById.set(n.id, n);
-
   const matchedBeforeIndices = new Set<number>();
   const matchedAfterIndices = new Set<number>();
   let changedCount = 0;
   let velocityChangedCount = 0;
 
-  // 1. Match notes that preserve the same ID across edits (e.g. L3 or coach fix).
+  // 1. 위치·음높이·길이가 같은 음표는 ID 와 상관없이 그대로인 음표로 본다.
+  //    생성 멜로디는 ID 가 순번이라 음표 하나가 끼어들면 뒤 ID 가 모두 밀리기 때문이다.
+  const beforeBySig = new Map<string, number[]>();
+  for (let bi = 0; bi < before.melody.length; bi++) {
+    const sig = noteSignature(before.melody[bi]);
+    const list = beforeBySig.get(sig) ?? [];
+    list.push(bi);
+    beforeBySig.set(sig, list);
+  }
+
   for (let ai = 0; ai < after.melody.length; ai++) {
     const a = after.melody[ai];
-    const bi = before.melody.findIndex((b, idx) => !matchedBeforeIndices.has(idx) && b.id === a.id);
-    if (bi < 0) continue;
-    const b = before.melody[bi];
+    const candidates = beforeBySig.get(noteSignature(a));
+    if (!candidates || candidates.length === 0) continue;
+    // 같은 자리에 여러 음표가 있으면 ID 가 같은 쪽을 먼저 짝짓는다.
+    const sameIdPos = candidates.findIndex((bi) => before.melody[bi].id === a.id);
+    const bi = candidates.splice(sameIdPos >= 0 ? sameIdPos : 0, 1)[0];
     matchedBeforeIndices.add(bi);
     matchedAfterIndices.add(ai);
-
-    if (b.step !== a.step || b.midi !== a.midi || b.duration !== a.duration) {
-      changedMelodyIds.add(a.id);
-      removedMelodyNotes.push(b);
-      changedCount++;
-    } else if (Math.abs(b.velocity - a.velocity) >= 0.03) {
+    if (Math.abs(before.melody[bi].velocity - a.velocity) >= 0.03) {
       velocityChangedCount++;
     }
   }
 
-  // 2. Match remaining notes by exact (step, midi, durationSteps) for regenerated IDs.
-  const remainingBeforeBySig = new Map<string, number[]>();
+  // 2. 남은 음표 중 ID 가 같은 것은 옮기거나 고친 음표다(L3 편집·코치 수정).
+  const remainingBeforeById = new Map<string, number>();
   for (let bi = 0; bi < before.melody.length; bi++) {
     if (matchedBeforeIndices.has(bi)) continue;
-    const sig = noteSignature(before.melody[bi]);
-    const list = remainingBeforeBySig.get(sig) ?? [];
-    list.push(bi);
-    remainingBeforeBySig.set(sig, list);
+    const id = before.melody[bi].id;
+    if (!remainingBeforeById.has(id)) remainingBeforeById.set(id, bi);
   }
 
   for (let ai = 0; ai < after.melody.length; ai++) {
     if (matchedAfterIndices.has(ai)) continue;
     const a = after.melody[ai];
-    const sig = noteSignature(a);
-    const candidates = remainingBeforeBySig.get(sig);
-    if (candidates && candidates.length > 0) {
-      const bi = candidates.shift()!;
-      matchedBeforeIndices.add(bi);
-      matchedAfterIndices.add(ai);
-      if (Math.abs(before.melody[bi].velocity - a.velocity) >= 0.03) {
-        velocityChangedCount++;
-      }
-    }
+    const bi = remainingBeforeById.get(a.id);
+    if (bi === undefined) continue;
+    remainingBeforeById.delete(a.id);
+    matchedBeforeIndices.add(bi);
+    matchedAfterIndices.add(ai);
+    changedMelodyIds.add(a.id);
+    removedMelodyNotes.push(before.melody[bi]);
+    changedCount++;
   }
 
   // 3. Match remaining notes at the same step (pitch or duration changed).

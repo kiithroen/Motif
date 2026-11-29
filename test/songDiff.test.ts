@@ -54,4 +54,20 @@ describe('computeSongDiff', () => {
     expect(diff.removedMelodyNotes).toHaveLength(1);
     expect(diff.summaryText).toContain('멜로디');
   });
+
+  it('treats an inserted note as one addition even when sequential IDs shift', () => {
+    const project = createDefaultProject();
+    project.baked = true;
+    const note = (id: string, step: number, midi: number) => ({ id, step, midi, duration: 2, velocity: 0.8 });
+    project.bakedMelody = [note('m_0', 0, 60), note('m_1', 4, 64), note('m_2', 8, 67)];
+    const before = compileSong(project);
+    const inserted = cloneProject(project);
+    inserted.bakedMelody = [note('m_0', 0, 60), note('m_1', 2, 62), note('m_2', 4, 64), note('m_3', 8, 67)];
+    const diff = computeSongDiff(before, compileSong(inserted));
+
+    expect(diff.addedCount).toBe(1);
+    expect(diff.changedCount).toBe(0);
+    expect(diff.removedCount).toBe(0);
+    expect(diff.addedMelodyIds.has('m_1')).toBe(true);
+  });
 });
