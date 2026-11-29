@@ -788,7 +788,7 @@ function init(): void {
           <div class="brand-mark">M</div>
           <div>
             <div class="brand-title">Motif 작곡 스케치북</div>
-            <div class="brand-sub">L1 블록 → L2 변형 체인 → L3 음표로 배우는 4/8마디 작곡</div>
+            <div class="brand-sub">L1 블록 → L2 변형 체인 → L3 음표로 배우는 4/8/16마디 작곡</div>
           </div>
         </div>
       ${topbarRightHtml}
