@@ -93,7 +93,7 @@ describe('오프라인 WAV 렌더링', () => {
     const { bundle, voices } = makeBundle();
     let created: { length: number; resume: ReturnType<typeof vi.fn> } | null = null;
 
-    const bytes = await renderSongToWav(request, {
+    const { bytes } = await renderSongToWav(request, {
       samplerFactory: () => bundle,
       createContext: (_ch, length, sr) => {
         const fake = createFakeOfflineContext(length, sr, (i) => (i === 0 ? 0.3 : 0));
@@ -141,7 +141,7 @@ describe('오프라인 WAV 렌더링', () => {
     );
     const { bundle } = makeBundle();
     const tailValue = 0.25;
-    const bytes = await renderSongToWav(
+    const { bytes } = await renderSongToWav(
       { ...request, seamlessLoop: true },
       {
         samplerFactory: () => bundle,
@@ -155,4 +155,22 @@ describe('오프라인 WAV 렌더링', () => {
     expect(view.getInt16(44 + 5 * 4, true)).toBe(Math.round(tailValue * 0x7fff));
     expect(view.getInt16(44 + 6 * 4, true)).toBe(0);
   });
+
+  it('기본 샘플을 불러오지 못하면 대체 신스 렌더링을 알린다', async () => {
+    const { request } = baseRequest();
+    const { bundle } = makeBundle();
+    bundle.drums = { load: Promise.reject(new Error('offline')), start: vi.fn(), stop: vi.fn() };
+    const createContext = (_ch: number, length: number, sr: number) => createFakeOfflineContext(length, sr, () => 0).ctx;
+
+    const failed = await renderSongToWav(request, { samplerFactory: () => bundle, createContext });
+    expect(failed.usedFallback).toBe(true);
+
+    // 드럼을 음소거하면 그 샘플은 필요 없으므로 알리지 않는다(확장 음색인 패드도 함께 끈다).
+    const muted = await renderSongToWav(
+      { ...request, mutes: { ...request.mutes, drums: true, pad: true } },
+      { samplerFactory: () => makeBundle().bundle, createContext }
+    );
+    expect(muted.usedFallback).toBe(false);
+  });
 });
+

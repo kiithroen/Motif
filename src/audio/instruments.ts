@@ -26,7 +26,7 @@ export interface SamplerBuses {
 
 export type SamplerFactory = (ctx: AudioContext, buses: SamplerBuses) => SamplerBundle;
 
-type VoiceKey = 'piano' | 'guitar' | 'bass' | 'drums';
+export type VoiceKey = 'piano' | 'guitar' | 'bass' | 'drums';
 
 const PIANO_SAMPLE_NOTES = [40, 45, 48, 52, 55, 60, 64, 67, 72, 76, 79, 83, 86];
 const GUITAR_SAMPLE_NOTES = [40, 43, 45, 48, 50, 52, 55, 57, 60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84];
@@ -326,8 +326,13 @@ export class MotifAudioEngine {
   /**
    * 기본 샘플러와 지정한 확장 음색의 샘플 로딩을 기다린다. 오프라인 렌더링 전에 호출한다.
    * 제한 시간이 지나면 준비된 음색만 샘플로, 나머지는 폴백 신스로 렌더링한다.
+   * requiredVoices 와 instruments 의 확장 음색이 모두 준비됐으면 true 를 돌려준다.
    */
-  public async waitForSamples(instruments: MelodyInstrument[], timeoutMs: number): Promise<void> {
+  public async waitForSamples(
+    instruments: MelodyInstrument[],
+    timeoutMs: number,
+    requiredVoices: VoiceKey[] = []
+  ): Promise<boolean> {
     const ctx = this.ensureContext();
     const pending: Promise<unknown>[] = [];
     if (this.samplers) {
@@ -340,15 +345,18 @@ export class MotifAudioEngine {
     await withTimeout(coreLoads, timeoutMs);
 
     const extraLoads: Promise<unknown>[] = [];
+    const extraEntries: Array<{ ready: boolean } | undefined> = [];
     for (const instrument of new Set(instruments)) {
       const sfName = SOUNDFONT_NAME_MAP[instrument];
-      if (!sfName || !this.readyVoices.piano) continue;
-      const entry = this.getOrCreateExtraSampler(ctx, sfName);
+      if (!sfName) continue;
+      const entry = this.readyVoices.piano ? this.getOrCreateExtraSampler(ctx, sfName) : undefined;
+      extraEntries.push(entry);
       if (entry && !entry.ready) {
         extraLoads.push(Promise.resolve(entry.voice.load).catch(() => undefined));
       }
     }
     await withTimeout(Promise.all(extraLoads), timeoutMs);
+    return requiredVoices.every((key) => this.readyVoices[key]) && extraEntries.every((e) => e?.ready === true);
   }
 
   private getOrCreateExtraSampler(

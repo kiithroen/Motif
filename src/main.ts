@@ -1063,7 +1063,7 @@ function init(): void {
     renderTopControls();
     const source = cloneProject(project);
     try {
-      const bytes = await renderSongToWav({
+      const { bytes, usedFallback } = await renderSongToWav({
         song: compiled,
         bpm: source.bpm,
         melodyInstrument: source.melodyInstrument,
@@ -1077,6 +1077,9 @@ function init(): void {
         seamlessLoop,
       });
       await downloadWav(bytes, source, seamlessLoop);
+      if (usedFallback) {
+        window.alert('일부 악기 샘플을 제때 불러오지 못해 그 악기는 대체 신스 음으로 저장했다. 네트워크 연결을 확인하고 다시 저장해 보자.');
+      }
     } catch {
       window.alert('WAV 렌더링에 실패했다. 잠시 후 다시 시도해 보자.');
     } finally {
