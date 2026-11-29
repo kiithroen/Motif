@@ -167,7 +167,8 @@ function init(): void {
   let showLessonHint = false;
   let selectedPickBar = 0;
   let earQuiz = createEarQuizSession();
-  let mutesBeforeSolo: TrackMuteState | null = null;
+  /** 귀 훈련 솔로 듣기 중에만 쓰는 재생용 음소거. 화면의 음소거 상태(mutes)는 건드리지 않아 정답이 드러나지 않는다. */
+  let soloMutes: TrackMuteState | null = null;
 
   function isMissionMapScreen(): boolean {
     return isMissionMode(appMode) && missionTracks[appMode].screen === 'map';
@@ -187,6 +188,7 @@ function init(): void {
   let preserveBakedOnChordChange = true;
   const history = new ProjectHistory();
   const mutes: TrackMuteState = createDefaultTrackMutes();
+  const playbackMutes = (): TrackMuteState => soloMutes ?? mutes;
   let volumes: TrackVolumes = loadTrackVolumes();
   let metronome: MetronomeState = createDefaultMetronomeState();
   let mixerOpen = false;
@@ -301,7 +303,7 @@ function init(): void {
         previewCompiled,
         project.bpm,
         project.melodyInstrument,
-        mutes,
+        playbackMutes(),
         chordView
       );
     },
@@ -330,7 +332,7 @@ function init(): void {
     project = cloneProject(target);
     compiled = compileSong(project, chordView);
     syncTransportEffects();
-    transport.updateSong(compiled, project.bpm, project.melodyInstrument, mutes, chordView, volumes);
+    transport.updateSong(compiled, project.bpm, project.melodyInstrument, playbackMutes(), chordView, volumes);
     renderAll();
   }
 
@@ -497,7 +499,7 @@ function init(): void {
       saveLibrary(songLibrary);
     }
     syncTransportEffects();
-    transport.updateSong(compiled, project.bpm, project.melodyInstrument, mutes, chordView, volumes);
+    transport.updateSong(compiled, project.bpm, project.melodyInstrument, playbackMutes(), chordView, volumes);
     if (!recompileAudioOnly) {
       renderAll();
     } else {
@@ -561,7 +563,7 @@ function init(): void {
     chordView = nextView;
     saveChordView(chordView);
     compiled = compileSong(project, chordView);
-    transport.updateSong(compiled, project.bpm, project.melodyInstrument, mutes, chordView, volumes);
+    transport.updateSong(compiled, project.bpm, project.melodyInstrument, playbackMutes(), chordView, volumes);
     renderAll();
   }
 
@@ -571,7 +573,7 @@ function init(): void {
       metronome = applyDrumMuteToMetronome(metronome, mutes.drums);
       transport.setMetronome(metronome.enabled);
     }
-    transport.updateSong(compiled, project.bpm, project.melodyInstrument, mutes, chordView, volumes);
+    transport.updateSong(compiled, project.bpm, project.melodyInstrument, playbackMutes(), chordView, volumes);
     renderTopControls();
   }
 
@@ -1154,7 +1156,7 @@ function init(): void {
           after ? diff.after : diff.before,
           project.bpm,
           project.melodyInstrument,
-          mutes,
+          playbackMutes(),
           chordView
         );
         renderDynamicParts();
@@ -1168,34 +1170,18 @@ function init(): void {
     return rule && rule.type === 'ear_quiz_correct' ? rule.minCount : 0;
   }
 
-  function applyMuteState(next: TrackMuteState): void {
-    mutes.melody = next.melody;
-    mutes.chords = next.chords;
-    mutes.bass = next.bass;
-    mutes.drums = next.drums;
-    mutes.pad = next.pad;
-    transport.updateSong(compiled, project.bpm, project.melodyInstrument, mutes, chordView, volumes);
-  }
-
-  /** 솔로 듣기로 바꾼 음소거를 원래대로 돌린다. */
-  function restoreMutesFromSolo(): void {
-    if (!mutesBeforeSolo) return;
-    applyMuteState(mutesBeforeSolo);
-    mutesBeforeSolo = null;
+  function applySoloMutes(next: TrackMuteState | null): void {
+    soloMutes = next;
+    transport.updateSong(compiled, project.bpm, project.melodyInstrument, playbackMutes(), chordView, volumes);
   }
 
   function leaveEarQuiz(): void {
-    restoreMutesFromSolo();
+    if (soloMutes) applySoloMutes(null);
     earQuiz = createEarQuizSession();
   }
 
   function playEarQuizTrack(track: TrackKey | null): void {
-    if (track === null) {
-      restoreMutesFromSolo();
-    } else {
-      if (!mutesBeforeSolo) mutesBeforeSolo = { ...mutes };
-      applyMuteState(buildSoloTrackMutes(track));
-    }
+    applySoloMutes(track === null ? null : buildSoloTrackMutes(track));
     transport.seekToBar(0);
     renderTopControls();
   }
