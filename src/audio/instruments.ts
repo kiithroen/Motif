@@ -974,7 +974,8 @@ export class MotifAudioEngine {
     const dur = Math.max(0.06, durationSec);
     env.gain.setValueAtTime(0.0001, t0);
     env.gain.linearRampToValueAtTime(velocity * 0.22, t0 + 0.006);
-    env.gain.setValueAtTime(velocity * 0.18, t0 + Math.max(0.01, dur * 0.75));
+    // 서스테인으로 내려갈 때 값이 바로 뛰면 클릭 노이즈가 나므로 램프로 잇는다.
+    env.gain.linearRampToValueAtTime(velocity * 0.18, t0 + Math.max(0.01, dur * 0.75));
     env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.02);
 
     osc.connect(env);
