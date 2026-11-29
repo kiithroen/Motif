@@ -1,0 +1,583 @@
+{
+  "courses": [
+    {
+      "id": "chiptune",
+      "titleKo": "8비트 게임 BGM",
+      "badgeKo": "장르 실습 · 8비트 게임 BGM",
+      "heroTitleKo": "펄스파·삼각파·노이즈로 만드는 8비트 게임 루프",
+      "heroSubtitleKo": "옛 게임기 소리의 채널 역할을 귀로 익히고 마을·필드·보스전 루프를 직접 완성한 뒤, 피아노·기타 편곡으로 옮겨 자유 스케치에서 이어 다듬는다.",
+      "earQuizChannels": [
+        {
+          "track": "melody",
+          "labelKo": "펄스파 리드",
+          "descKo": "가장 높은 곳에서 노래하는 주선율. 각진 펄스파라 또렷하게 튄다."
+        },
+        {
+          "track": "chords",
+          "labelKo": "아르페지오 반주",
+          "descKo": "화음을 한 음씩 빠르게 굴려 화성을 채운다. 반짝이며 쉬지 않고 돈다."
+        },
+        {
+          "track": "bass",
+          "labelKo": "삼각파 베이스",
+          "descKo": "둥글고 낮은 삼각파로 코드의 뿌리음을 받친다."
+        },
+        {
+          "track": "drums",
+          "labelKo": "노이즈 드럼",
+          "descKo": "음높이가 없는 잡음으로 킥·스네어·하이햇 박자를 찍는다."
+        }
+      ],
+      "lessons": [
+        {
+          "id": "g01_channels",
+          "order": 1,
+          "unitId": "g_u1",
+          "unitTitleKo": "유닛 1. 8비트 채널과 16스텝 패턴",
+          "unitDescKo": "펄스파 리드·아르페지오·삼각파 베이스·노이즈 드럼 네 채널의 역할을 귀로 나누고 16스텝 패턴을 직접 찍는다.",
+          "kindTagKo": "개념",
+          "unlockedConceptKo": "펄스·삼각파·노이즈 채널 역할",
+          "titleKo": "8비트 채널 네 개를 귀로 구분하기",
+          "stageTagKo": "채널 귀 훈련",
+          "goalSummaryKo": "채널 귀 훈련에서 한 채널만 들리는 소리를 듣고 어떤 역할인지 3번 맞혀 보자. 그다음 멜로디 음색을 '8비트 펄스 25%'로 바꿔 소리가 얼마나 얇아지는지 비교한다.",
+          "whyKo": "옛 게임기는 펄스파 2개, 삼각파 1개, 노이즈 1개처럼 동시에 낼 수 있는 소리가 몇 개뿐이었다. 그래서 채널마다 멜로디·화음·베이스·박자 역할을 하나씩 맡겼고, 이 분업이 8비트 음악의 뼈대가 된다.",
+          "hintKo": "아래 '채널 귀 훈련'에서 '솔로 듣기'로 각 채널 소리를 먼저 익힌 뒤 '문제 듣기'를 누르고 답을 고른다. 음색은 상단 '선율 악기'에서 '8비트 펄스 25%'를 고른다.",
+          "earQuiz": true,
+          "initialProject": {
+            "activeLayer": "L1",
+            "bars": 4,
+            "bpm": 132,
+            "chiptuneMode": true,
+            "melodyInstrument": "chiptune_pulse50",
+            "blocks": {
+              "progressionId": "royal_pop",
+              "grooveId": "chip_arpeggio",
+              "contourId": "rising_hope",
+              "energy": 0.7,
+              "density": 0.65
+            }
+          },
+          "rules": [
+            {
+              "type": "ear_quiz_correct",
+              "minCount": 3,
+              "labelKo": "채널 귀 훈련에서 3문제 맞히기"
+            },
+            {
+              "type": "melody_instrument_in",
+              "allowedIds": ["chiptune_pulse25"],
+              "labelKo": "멜로디 음색을 '8비트 펄스 25%'로 바꿔 비교하기"
+            }
+          ]
+        },
+        {
+          "id": "g02_arpeggio",
+          "order": 2,
+          "unitId": "g_u1",
+          "unitTitleKo": "유닛 1. 8비트 채널과 16스텝 패턴",
+          "unitDescKo": "펄스파 리드·아르페지오·삼각파 베이스·노이즈 드럼 네 채널의 역할을 귀로 나누고 16스텝 패턴을 직접 찍는다.",
+          "kindTagKo": "개념",
+          "unlockedConceptKo": "고속 아르페지오 반주",
+          "titleKo": "고속 아르페지오로 화음 굴리기",
+          "stageTagKo": "L1 블록 조립",
+          "goalSummaryKo": "통기타 스트럼 반주를 '칩튠 고속 아르페지오'로 바꾸고 템포를 140 BPM 이상으로 올려 게임기다운 반짝이는 반주를 만들어 보자.",
+          "whyKo": "채널이 모자란 게임기에서는 화음 세 음을 동시에 누를 수 없어서, 한 채널로 도-미-솔을 아주 빠르게 번갈아 쳐 화음처럼 들리게 했다. 빠를수록 귀가 세 음을 하나의 화음으로 묶어 듣는다.",
+          "hintKo": "L1 블록 조립의 리듬 그루브에서 '칩튠 고속 아르페지오'를 누르면 템포가 140 BPM으로 맞춰진다. 상단 BPM 슬라이더로 더 올려도 된다.",
+          "initialProject": {
+            "activeLayer": "L1",
+            "bars": 4,
+            "bpm": 100,
+            "chiptuneMode": true,
+            "melodyInstrument": "chiptune_pulse50",
+            "blocks": {
+              "progressionId": "royal_pop",
+              "grooveId": "strum_8beat",
+              "contourId": "arch",
+              "energy": 0.65,
+              "density": 0.6
+            }
+          },
+          "rules": [
+            {
+              "type": "groove_in",
+              "allowedIds": ["chip_arpeggio"],
+              "labelKo": "리듬 그루브를 '칩튠 고속 아르페지오'로 바꾸기"
+            },
+            {
+              "type": "bpm_range",
+              "min": 140,
+              "labelKo": "템포를 140 BPM 이상으로 올리기"
+            },
+            {
+              "type": "chiptune_mode",
+              "enabled": true,
+              "labelKo": "'8비트 세트'를 켠 채로 유지하기"
+            }
+          ]
+        },
+        {
+          "id": "g03_drum_steps",
+          "order": 3,
+          "unitId": "g_u1",
+          "unitTitleKo": "유닛 1. 8비트 채널과 16스텝 패턴",
+          "unitDescKo": "펄스파 리드·아르페지오·삼각파 베이스·노이즈 드럼 네 채널의 역할을 귀로 나누고 16스텝 패턴을 직접 찍는다.",
+          "kindTagKo": "반복",
+          "unlockedConceptKo": "킥·스네어·하이햇 16스텝 패턴",
+          "titleKo": "16스텝 노이즈 드럼 직접 찍기",
+          "stageTagKo": "L3 드럼 시퀀서",
+          "goalSummaryKo": "킥 하나만 남은 빈 드럼 칸에 스네어를 2·4박에, 하이햇을 8칸 이상, 킥을 3칸 이상 찍어 달리는 게임 리듬을 만들어 보자.",
+          "whyKo": "한 마디를 16칸으로 나누면 4칸이 한 박이다. 2박과 4박 첫 칸(5·13번 칸)에 스네어를 두면 몸이 반응하는 백비트가 생기고, 하이햇을 2칸 간격으로 깔면 8분음표 추진력이 생긴다.",
+          "hintKo": "L3 피아노롤 위의 트랙 탭에서 '드럼 시퀀서'를 누른다. 스네어 줄의 5·13번 칸, 하이햇 줄의 1·3·5·7·9·11·13·15번 칸, 킥 줄에 두 칸 더 눌러 본다.",
+          "initialProject": {
+            "activeLayer": "L3",
+            "bars": 4,
+            "bpm": 144,
+            "chiptuneMode": true,
+            "melodyInstrument": "chiptune_pulse50",
+            "baked": true,
+            "blocks": {
+              "progressionId": "royal_pop",
+              "grooveId": "chip_arpeggio",
+              "contourId": "rising_hope",
+              "energy": 0.7,
+              "density": 0.6
+            },
+            "customDrums": {
+              "kicks": [0],
+              "snares": [],
+              "hats": [],
+              "claps": []
+            }
+          },
+          "rules": [
+            {
+              "type": "drum_steps_include",
+              "kind": "snare",
+              "steps": [4, 12],
+              "labelKo": "스네어를 2·4박 첫 칸(5·13번 칸)에 찍기"
+            },
+            {
+              "type": "drum_min_hits",
+              "kind": "hat",
+              "minCount": 8,
+              "labelKo": "하이햇을 8칸 이상 찍어 8분 박 채우기"
+            },
+            {
+              "type": "drum_min_hits",
+              "kind": "kick",
+              "minCount": 3,
+              "labelKo": "킥을 3칸 이상 찍기"
+            }
+          ]
+        },
+        {
+          "id": "g04_fill_bass",
+          "order": 4,
+          "unitId": "g_u1",
+          "unitTitleKo": "유닛 1. 8비트 채널과 16스텝 패턴",
+          "unitDescKo": "펄스파 리드·아르페지오·삼각파 베이스·노이즈 드럼 네 채널의 역할을 귀로 나누고 16스텝 패턴을 직접 찍는다.",
+          "kindTagKo": "종합",
+          "unlockedConceptKo": "필인 + 삼각파 베이스 라인",
+          "titleKo": "[종합] 필인과 베이스로 루프 끝 알리기",
+          "stageTagKo": "유닛 1 종합",
+          "goalSummaryKo": "4마디마다 끝박에 드럼 필인을 넣고, 베이스 트랙에 음표를 4개 이상 직접 찍어 옥타브를 오르내리는 삼각파 베이스 라인을 만들어 보자.",
+          "whyKo": "게임 음악은 같은 구간을 끝없이 반복하므로, 루프 끝에 필인을 넣어 '처음으로 돌아간다'는 신호를 준다. 삼각파 베이스는 뿌리음과 한 옥타브 위를 번갈아 치면 단순해도 통통 튀는 리듬감이 생긴다.",
+          "hintKo": "'드럼 시퀀서' 탭에서 '4마디마다 끝박 필인 자동 삽입'을 켠다. '베이스' 탭으로 옮겨 빈 칸을 눌러 음표를 4개 이상 찍는다(뿌리음과 한 옥타브 위를 번갈아).",
+          "initialProject": {
+            "activeLayer": "L3",
+            "bars": 4,
+            "bpm": 144,
+            "chiptuneMode": true,
+            "melodyInstrument": "chiptune_pulse50",
+            "baked": true,
+            "blocks": {
+              "progressionId": "royal_pop",
+              "grooveId": "chip_arpeggio",
+              "contourId": "call_response",
+              "energy": 0.72,
+              "density": 0.62
+            }
+          },
+          "rules": [
+            {
+              "type": "drum_fill_enabled",
+              "labelKo": "드럼 필인 켜기 (4마디마다 끝박)"
+            },
+            {
+              "type": "track_user_notes",
+              "track": "bass",
+              "minCount": 4,
+              "labelKo": "베이스 트랙에 음표 4개 이상 직접 찍기"
+            }
+          ]
+        },
+        {
+          "id": "g05_town",
+          "order": 5,
+          "unitId": "g_u2",
+          "unitTitleKo": "유닛 2. 장면별 게임 루프 만들기",
+          "unitDescKo": "밝은 마을·상점, 모험 필드, 보스전까지 장면에 맞는 조성·템포·구조를 골라 끊김 없이 반복되는 루프를 완성한다.",
+          "kindTagKo": "개념",
+          "unlockedConceptKo": "장조·중간 템포·8마디 루프",
+          "titleKo": "밝은 마을 테마 8마디 만들기",
+          "stageTagKo": "L1 블록 조립",
+          "goalSummaryKo": "단조·고속 전투 리듬으로 시작한 곡을 장조, 8마디, 100~130 BPM, 아르페지오 또는 신스 팝 그루브로 바꿔 평화로운 마을 테마로 만들어 보자.",
+          "whyKo": "마을·상점처럼 오래 머무는 장면은 듣는 사람이 지치지 않도록 밝은 장조와 걷는 속도의 중간 템포를 쓴다. 8마디 루프는 짧은 4마디보다 반복 피로가 덜하다.",
+          "hintKo": "상단 조성을 '장조 (밝게)', 마디를 '8마디'로 바꾼다. L1에서 '칩튠 고속 아르페지오'나 '경쾌한 신스 팝'을 고른 뒤 BPM을 100~130 사이로 맞춘다.",
+          "initialProject": {
+            "activeLayer": "L1",
+            "mode": "minor",
+            "bars": 4,
+            "bpm": 160,
+            "chiptuneMode": true,
+            "melodyInstrument": "chiptune_pulse50",
+            "blocks": {
+              "progressionId": "sad_6415",
+              "grooveId": "chip_drive",
+              "contourId": "arch",
+              "energy": 0.8,
+              "density": 0.7
+            }
+          },
+          "rules": [
+            {
+              "type": "mode_equals",
+              "mode": "major",
+              "labelKo": "조성을 '장조 (밝게)'로 바꾸기"
+            },
+            {
+              "type": "bars_equals",
+              "bars": 8,
+              "labelKo": "마디 수를 '8마디'로 늘리기"
+            },
+            {
+              "type": "bpm_range",
+              "min": 100,
+              "max": 130,
+              "labelKo": "템포를 100~130 BPM 사이로 맞추기"
+            },
+            {
+              "type": "groove_in",
+              "allowedIds": ["chip_arpeggio", "bouncy_pop"],
+              "labelKo": "그루브를 '칩튠 고속 아르페지오' 또는 '경쾌한 신스 팝'으로 바꾸기"
+            }
+          ]
+        },
+        {
+          "id": "g06_shop_loop",
+          "order": 6,
+          "unitId": "g_u2",
+          "unitTitleKo": "유닛 2. 장면별 게임 루프 만들기",
+          "unitDescKo": "밝은 마을·상점, 모험 필드, 보스전까지 장면에 맞는 조성·템포·구조를 골라 끊김 없이 반복되는 루프를 완성한다.",
+          "kindTagKo": "반복",
+          "unlockedConceptKo": "V → I 루프 턴어라운드",
+          "titleKo": "상점 테마: 루프 이음매 다듬기",
+          "stageTagKo": "L2 변형 체인",
+          "goalSummaryKo": "마지막 마디가 I로 끝나 반복할 때 맥이 끊기는 상점 테마다. 8마디 코드를 V 또는 V7로 바꿔 첫 마디 I로 자연스럽게 되돌아가는 루프를 만들어 보자.",
+          "whyKo": "곡이 I로 끝나면 '끝났다'는 느낌이 들어 반복할 때 멈칫한다. 마지막 마디를 V(딸림화음)로 두면 다음 마디 I로 돌아가고 싶은 긴장이 생겨 이음매 없이 처음으로 이어진다. 이것을 턴어라운드라고 한다.",
+          "hintKo": "L2 변형 체인에서 8마디 코드 선택을 'V' 또는 'V7'로 바꾼다. 1마디는 'I' 그대로 둔다. 구간 반복을 켜고 들으면 이음매 차이가 잘 들린다.",
+          "initialProject": {
+            "activeLayer": "L2",
+            "mode": "major",
+            "bars": 8,
+            "bpm": 116,
+            "chiptuneMode": true,
+            "melodyInstrument": "chiptune_pulse50",
+            "blocks": {
+              "progressionId": "royal_pop",
+              "grooveId": "chip_arpeggio",
+              "contourId": "gentle_wave",
+              "energy": 0.62,
+              "density": 0.58
+            },
+            "chordOverrides": ["I", "vi", "IV", "V", "I", "vi", "IV", "I"]
+          },
+          "rules": [
+            {
+              "type": "bar_chord_in",
+              "barIndex": -1,
+              "allowedDegrees": ["V", "V7"],
+              "labelKo": "마지막(8) 마디 코드를 V 또는 V7로 바꾸기"
+            },
+            {
+              "type": "bar_chord_degree",
+              "barIndex": 0,
+              "degree": "I",
+              "labelKo": "첫 마디는 I로 유지해 돌아올 자리 만들기"
+            }
+          ]
+        },
+        {
+          "id": "g07_field_ab",
+          "order": 7,
+          "unitId": "g_u2",
+          "unitTitleKo": "유닛 2. 장면별 게임 루프 만들기",
+          "unitDescKo": "밝은 마을·상점, 모험 필드, 보스전까지 장면에 맞는 조성·템포·구조를 골라 끊김 없이 반복되는 루프를 완성한다.",
+          "kindTagKo": "개념",
+          "unlockedConceptKo": "16마디 A/B 섹션 대비",
+          "titleKo": "모험 필드 16마디 A/B 전개",
+          "stageTagKo": "L2 변형 체인",
+          "goalSummaryKo": "필드 테마를 16마디로 늘리고, B 파트(9~16마디) 코드를 A 파트와 2마디 이상 다르게 바꾼 뒤 B 파트 멜로디가 더 높이 올라가게 해 보자.",
+          "whyKo": "필드처럼 오래 돌아다니는 장면은 같은 8마디만 반복하면 금방 질린다. A에서 주제를 들려주고 B에서 코드와 음역을 바꿔 한 번 솟아오른 뒤 다시 A로 돌아오면 긴 루프도 지루하지 않다.",
+          "hintKo": "상단 마디를 '16마디 (A/B)'로 바꾼다. L2의 'A→B 복제·변주'를 누르거나 'B 파트 (9~16)' 탭에서 코드 두 개 이상을 바꾼다. '후반부 옥타브 리프트'를 50% 이상 켜면 B 파트가 높아진다.",
+          "initialProject": {
+            "activeLayer": "L2",
+            "mode": "major",
+            "bars": 8,
+            "bpm": 128,
+            "chiptuneMode": true,
+            "melodyInstrument": "chiptune_pulse50",
+            "blocks": {
+              "progressionId": "royal_pop",
+              "grooveId": "chip_arpeggio",
+              "contourId": "rising_hope",
+              "energy": 0.68,
+              "density": 0.62
+            }
+          },
+          "rules": [
+            {
+              "type": "bars_equals",
+              "bars": 16,
+              "labelKo": "마디 수를 '16마디 (A/B)'로 늘리기"
+            },
+            {
+              "type": "section_contrast",
+              "minDiffBars": 2,
+              "labelKo": "B 파트 코드를 A 파트와 2마디 이상 다르게 바꾸기"
+            },
+            {
+              "type": "second_half_climax",
+              "labelKo": "B 파트 멜로디 최고음을 A 파트보다 높이기"
+            }
+          ]
+        },
+        {
+          "id": "g08_boss",
+          "order": 8,
+          "unitId": "g_u2",
+          "unitTitleKo": "유닛 2. 장면별 게임 루프 만들기",
+          "unitDescKo": "밝은 마을·상점, 모험 필드, 보스전까지 장면에 맞는 조성·템포·구조를 골라 끊김 없이 반복되는 루프를 완성한다.",
+          "kindTagKo": "개념",
+          "unlockedConceptKo": "단조 + 고템포 드라이브",
+          "titleKo": "보스전 루프: 단조와 고템포",
+          "stageTagKo": "L1 블록 조립",
+          "goalSummaryKo": "밝은 마을 분위기를 단조, 150 BPM 이상, '칩튠 보스 드라이브' 그루브로 바꿔 긴박한 보스전 루프로 만들어 보자.",
+          "whyKo": "보스전은 위기감을 줘야 하므로 어두운 단조와 빠른 템포를 쓴다. 베이스를 8분음표로 쉼 없이 몰아치고 킥을 매 박 찍으면 심장 박동처럼 긴장이 유지된다.",
+          "hintKo": "상단 조성을 '단조 (차분)'으로 바꾸고 L1에서 '칩튠 보스 드라이브'를 고르면 160 BPM으로 맞춰진다.",
+          "initialProject": {
+            "activeLayer": "L1",
+            "mode": "major",
+            "bars": 4,
+            "bpm": 120,
+            "chiptuneMode": true,
+            "melodyInstrument": "chiptune_pulse50",
+            "blocks": {
+              "progressionId": "royal_pop",
+              "grooveId": "chip_arpeggio",
+              "contourId": "arch",
+              "energy": 0.7,
+              "density": 0.6
+            }
+          },
+          "rules": [
+            {
+              "type": "mode_equals",
+              "mode": "minor",
+              "labelKo": "조성을 '단조 (차분)'으로 바꾸기"
+            },
+            {
+              "type": "bpm_range",
+              "min": 150,
+              "labelKo": "템포를 150 BPM 이상으로 올리기"
+            },
+            {
+              "type": "groove_in",
+              "allowedIds": ["chip_drive"],
+              "labelKo": "그루브를 '칩튠 보스 드라이브'로 바꾸기"
+            }
+          ]
+        },
+        {
+          "id": "g09_boss_tension",
+          "order": 9,
+          "unitId": "g_u2",
+          "unitTitleKo": "유닛 2. 장면별 게임 루프 만들기",
+          "unitDescKo": "밝은 마을·상점, 모험 필드, 보스전까지 장면에 맞는 조성·템포·구조를 골라 끊김 없이 반복되는 루프를 완성한다.",
+          "kindTagKo": "종합",
+          "unlockedConceptKo": "단조 ♭VI-♭VII 상행 긴장",
+          "titleKo": "[종합] 보스전 긴장감 완성하기",
+          "stageTagKo": "유닛 2 종합",
+          "goalSummaryKo": "으뜸화음만 반복하는 보스전 루프다. 3마디를 vi(단조에서 ♭VI), 4마디를 vii°(단조에서 ♭VII)로 바꿔 계단처럼 올라가는 긴장을 만들고, 당김음 변형으로 리듬을 몰아쳐 보자.",
+          "whyKo": "단조에서 ♭VI → ♭VII → i 로 한 음씩 올라가는 진행은 영웅적이면서 비장한 느낌을 준다. 여기에 박을 앞당기는 당김음을 더하면 쫓기는 듯한 전투 리듬이 완성된다.",
+          "hintKo": "L2 변형 체인에서 3마디 코드를 'vi', 4마디를 'vii°'로 바꾼다(단조에서는 장화음으로 바뀐다). '당김음 그루브 (Syncopation)' 카드를 켠다.",
+          "initialProject": {
+            "activeLayer": "L2",
+            "mode": "minor",
+            "bars": 4,
+            "bpm": 160,
+            "chiptuneMode": true,
+            "melodyInstrument": "chiptune_pulse25",
+            "blocks": {
+              "progressionId": "royal_pop",
+              "grooveId": "chip_drive",
+              "contourId": "rising_hope",
+              "energy": 0.82,
+              "density": 0.7
+            },
+            "chordOverrides": ["I", "I", "I", "I"]
+          },
+          "rules": [
+            {
+              "type": "bar_chord_degree",
+              "barIndex": 2,
+              "degree": "vi",
+              "labelKo": "3마디 코드를 vi(단조에서 ♭VI)로 바꾸기"
+            },
+            {
+              "type": "bar_chord_degree",
+              "barIndex": 3,
+              "degree": "vii°",
+              "labelKo": "4마디 코드를 vii°(단조에서 ♭VII)로 바꾸기"
+            },
+            {
+              "type": "modifier_enabled",
+              "modifierId": "syncopation",
+              "labelKo": "'당김음 그루브 (Syncopation)' 변형 켜기"
+            }
+          ]
+        },
+        {
+          "id": "g10_timbre",
+          "order": 10,
+          "unitId": "g_u3",
+          "unitTitleKo": "유닛 3. 크로스 장르 편곡",
+          "unitDescKo": "완성한 8비트 뼈대를 피아노·기타 음색으로 옮기며 반주 밀도와 음표 세기를 다듬고 자유 스케치로 넘긴다.",
+          "kindTagKo": "개념",
+          "unlockedConceptKo": "음색 전환과 장르 인상",
+          "titleKo": "8비트 뼈대를 어쿠스틱 음색으로 옮기기",
+          "stageTagKo": "음색 편곡",
+          "goalSummaryKo": "8비트 마을 테마의 '8비트 세트'를 끄고, 멜로디 음색을 피아노·기타·현악 계열로 바꿔 같은 곡이 어떤 장르로 들리는지 비교해 보자.",
+          "whyKo": "코드와 멜로디가 같아도 음색이 바뀌면 장르 인상이 완전히 달라진다. 좋은 멜로디는 악기를 바꿔도 살아남으므로, 음색을 바꿔 들어 보는 것은 뼈대가 튼튼한지 확인하는 방법이기도 하다.",
+          "hintKo": "상단 '8비트 세트' 버튼을 눌러 끄고, '선율 악기'에서 그랜드 피아노·일렉트릭 피아노·나일론 기타·클린 일렉 기타·스트링 중 하나를 고른다.",
+          "initialProject": {
+            "activeLayer": "L1",
+            "mode": "major",
+            "bars": 8,
+            "bpm": 120,
+            "chiptuneMode": true,
+            "melodyInstrument": "chiptune_pulse50",
+            "blocks": {
+              "progressionId": "royal_pop",
+              "grooveId": "chip_arpeggio",
+              "contourId": "call_response",
+              "energy": 0.7,
+              "density": 0.62
+            }
+          },
+          "rules": [
+            {
+              "type": "chiptune_mode",
+              "enabled": false,
+              "labelKo": "'8비트 세트' 끄기"
+            },
+            {
+              "type": "melody_instrument_in",
+              "allowedIds": ["piano", "epiano", "guitar", "clean_guitar", "strings"],
+              "labelKo": "멜로디 음색을 피아노·기타·현악 계열로 바꾸기"
+            }
+          ]
+        },
+        {
+          "id": "g11_density",
+          "order": 11,
+          "unitId": "g_u3",
+          "unitTitleKo": "유닛 3. 크로스 장르 편곡",
+          "unitDescKo": "완성한 8비트 뼈대를 피아노·기타 음색으로 옮기며 반주 밀도와 음표 세기를 다듬고 자유 스케치로 넘긴다.",
+          "kindTagKo": "반복",
+          "unlockedConceptKo": "반주 밀도와 여백",
+          "titleKo": "빽빽한 반주에 여백 주기",
+          "stageTagKo": "L1 블록 조립",
+          "goalSummaryKo": "피아노로 옮겼지만 반주는 아직 16분음표 아르페지오가 쉬지 않고 돈다. 여유 있는 그루브로 바꾸고 템포를 110 BPM 이하, 반주 세기를 60% 이하로 낮춰 어쿠스틱 편곡답게 숨 쉴 틈을 만들어 보자.",
+          "whyKo": "칩튠의 빠른 아르페지오는 채널이 적은 게임기의 꾀였지만, 피아노·기타는 화음을 한 번에 울릴 수 있다. 실제 악기로 옮길 때 반주 음 수와 세기를 덜어 내면 멜로디가 앞으로 나오고 곡이 편안해진다.",
+          "hintKo": "L1에서 '발라드 아르페지오'·'8비트 기타 스트럼'·'로파이 붐뱁' 중 하나를 고르고, BPM을 110 이하로, '반주 세기 (강약)'를 60% 이하로 내린다.",
+          "initialProject": {
+            "activeLayer": "L1",
+            "mode": "major",
+            "bars": 8,
+            "bpm": 140,
+            "chiptuneMode": false,
+            "melodyInstrument": "piano",
+            "blocks": {
+              "progressionId": "royal_pop",
+              "grooveId": "chip_arpeggio",
+              "contourId": "call_response",
+              "energy": 0.85,
+              "density": 0.62
+            }
+          },
+          "rules": [
+            {
+              "type": "groove_in",
+              "allowedIds": ["ballad_arp", "strum_8beat", "lofi_chill"],
+              "labelKo": "그루브를 '발라드 아르페지오'·'8비트 기타 스트럼'·'로파이 붐뱁' 중 하나로 바꾸기"
+            },
+            {
+              "type": "bpm_range",
+              "max": 110,
+              "labelKo": "템포를 110 BPM 이하로 낮추기"
+            },
+            {
+              "type": "energy_max",
+              "max": 0.6,
+              "labelKo": "반주 세기 (강약)를 60% 이하로 낮추기"
+            }
+          ]
+        },
+        {
+          "id": "g12_velocity",
+          "order": 12,
+          "unitId": "g_u3",
+          "unitTitleKo": "유닛 3. 크로스 장르 편곡",
+          "unitDescKo": "완성한 8비트 뼈대를 피아노·기타 음색으로 옮기며 반주 밀도와 음표 세기를 다듬고 자유 스케치로 넘긴다.",
+          "kindTagKo": "종합",
+          "unlockedConceptKo": "Velocity 강약으로 프레이즈 다듬기",
+          "titleKo": "[종합] 음표 세기 다듬고 자유 스케치로 보내기",
+          "stageTagKo": "L3 Velocity 레인",
+          "goalSummaryKo": "모든 음이 같은 세기로 굳어 있는 피아노 편곡이다. Velocity 레인에서 음표 세기를 3단계 이상, 가장 센 음과 여린 음 차이를 30%p 이상 벌려 노래하듯 숨 쉬는 멜로디를 만들고 자유 스케치 슬롯으로 보내 보자.",
+          "whyKo": "8비트 게임기는 음량 단계가 거칠었지만 피아노는 누르는 세기에 따라 소리가 크게 달라진다. 마디 첫 음과 프레이즈 정점은 세게, 지나가는 음과 끝음은 여리게 치면 같은 음표도 훨씬 사람답게 들린다.",
+          "hintKo": "L3 피아노롤 아래 Velocity 레인의 막대를 위아래로 끌어 음표 세기를 바꾼다. 마디 첫 음은 높게, 사이 음은 낮게 다르게 맞춘다. 완료하면 '자유 스케치 슬롯으로 보내기'를 누른다.",
+          "initialProject": {
+            "activeLayer": "L3",
+            "mode": "major",
+            "bars": 8,
+            "bpm": 96,
+            "chiptuneMode": false,
+            "melodyInstrument": "piano",
+            "baked": true,
+            "bakedVelocity": 0.7,
+            "blocks": {
+              "progressionId": "royal_pop",
+              "grooveId": "ballad_arp",
+              "contourId": "call_response",
+              "energy": 0.55,
+              "density": 0.58
+            }
+          },
+          "rules": [
+            {
+              "type": "distinct_velocity_min",
+              "minCount": 3,
+              "labelKo": "멜로디 음표 세기를 3단계 이상 다르게 쓰기"
+            },
+            {
+              "type": "velocity_span_min",
+              "min": 0.3,
+              "labelKo": "가장 센 음과 가장 여린 음의 세기 차이를 30%p 이상 벌리기"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

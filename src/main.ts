@@ -5,7 +5,9 @@ import { bindAppShortcuts } from './app/shortcuts';
 import {
   type AppMode,
   BASICS_STORAGE_KEY,
+  GENRE_STORAGE_KEY,
   LESSON_STORAGE_KEY,
+  type ProgressStore,
   downloadMidi,
   downloadTextFile,
   loadInitialChordView,
@@ -39,7 +41,15 @@ import {
   unpackBlocksToChain,
 } from './core/compiler';
 import { ProjectHistory } from './core/history';
-import { LESSONS, createLessonProject, evaluateLesson, getLessonById } from './core/lesson';
+import {
+  GENRE_COURSES,
+  LESSONS,
+  type LessonDefinition,
+  createLessonProject,
+  evaluateLesson,
+  getLessonById,
+  pickEarQuizTrack,
+} from './core/lesson';
 import {
   type BarCount,
   type ChordInstrument,
@@ -68,6 +78,7 @@ import {
   type LoopBarRange,
   type MetronomeState,
   applyDrumMuteToMetronome,
+  buildSoloTrackMutes,
   clampLoopRangeOnBarResize,
   clampTrackVolume,
   createDefaultMetronomeState,
@@ -82,9 +93,42 @@ import { renderBasicsCourseMap, renderBasicsView, updateBasicsPlayButton } from 
 import { renderCoachPanel } from './ui/coachPanel';
 import { renderGuitarStrip, updateGuitarStripActiveBar } from './ui/guitarStrip';
 import { type ProjectChangeOptions, renderLayerEditor, updatePianoRollPlayhead } from './ui/layers';
-import { renderLessonBanner, renderLessonCourseMap } from './ui/lessonPanel';
+import {
+  type EarQuizViewState,
+  type LessonTrackView,
+  MISSION_TRACK_VIEW,
+  buildGenreTrackView,
+  renderLessonBanner,
+  renderLessonCourseMap,
+} from './ui/lessonPanel';
 import { updateMiniPianoRollInPlace } from './ui/miniPianoRoll';
 import { type SongLibraryUiState, renderSongLibraryBar } from './ui/songLibraryBar';
+
+type MissionMode = 'lesson' | 'genre';
+
+interface MissionTrackState {
+  lessons: LessonDefinition[];
+  storageKey: string;
+  view: LessonTrackView;
+  progress: ProgressStore;
+  screen: 'map' | 'lesson';
+}
+
+interface EarQuizSession {
+  correct: number;
+  questionTrack: TrackKey | null;
+  soloTrack: TrackKey | null;
+  lastTrack: TrackKey | null;
+  feedback: EarQuizViewState['feedback'];
+}
+
+function isMissionMode(mode: AppMode): mode is MissionMode {
+  return mode === 'lesson' || mode === 'genre';
+}
+
+function createEarQuizSession(): EarQuizSession {
+  return { correct: 0, questionTrack: null, soloTrack: null, lastTrack: null, feedback: null };
+}
 
 function init(): void {
   const root = document.getElementById('app');
@@ -93,7 +137,6 @@ function init(): void {
   let appMode: AppMode = loadInitialMode();
   let chordView: ChordInstrument = loadInitialChordView();
   let basicsScreen: 'map' | 'lesson' = 'map';
-  let lessonScreen: 'map' | 'lesson' = 'map';
   let songLibrary = loadInitialLibrary();
   const songLibraryUiState: SongLibraryUiState = {
     drawerOpen: false,
@@ -101,16 +144,38 @@ function init(): void {
     notice: null,
   };
   let basicsProgress = loadProgress(BASICS_STORAGE_KEY, BASIC_LESSONS);
-  let lessonProgress = loadProgress(LESSON_STORAGE_KEY, LESSONS);
+  const genreCourse = GENRE_COURSES[0];
+  const missionTracks: Record<MissionMode, MissionTrackState> = {
+    lesson: {
+      lessons: LESSONS,
+      storageKey: LESSON_STORAGE_KEY,
+      view: MISSION_TRACK_VIEW,
+      progress: loadProgress(LESSON_STORAGE_KEY, LESSONS),
+      screen: 'map',
+    },
+    genre: {
+      lessons: genreCourse.lessons,
+      storageKey: GENRE_STORAGE_KEY,
+      view: buildGenreTrackView(genreCourse),
+      progress: loadProgress(GENRE_STORAGE_KEY, genreCourse.lessons),
+      screen: 'map',
+    },
+  };
   let showBasicsHint = false;
   let showLessonHint = false;
   let selectedPickBar = 0;
+  let earQuiz = createEarQuizSession();
+  let mutesBeforeSolo: TrackMuteState | null = null;
+
+  function isMissionMapScreen(): boolean {
+    return isMissionMode(appMode) && missionTracks[appMode].screen === 'map';
+  }
 
   let project =
     appMode === 'basics'
       ? createBasicLessonProject(basicsProgress.activeLessonId)
-      : appMode === 'lesson'
-        ? createLessonProject(lessonProgress.activeLessonId)
+      : isMissionMode(appMode)
+        ? createLessonProject(missionTracks[appMode].progress.activeLessonId)
         : cloneProject(getActiveSlot(songLibrary).project);
   let compiled = compileSong(project, chordView);
   let lastVisualDiff: SongVisualDiff | null = null;
@@ -272,13 +337,15 @@ function init(): void {
         basicsScreen = 'map';
         transport.stop();
         renderAll();
-      } else if (mode === 'lesson' && lessonScreen !== 'map') {
-        lessonScreen = 'map';
+      } else if (isMissionMode(mode) && missionTracks[mode].screen !== 'map') {
+        missionTracks[mode].screen = 'map';
+        leaveEarQuiz();
         transport.stop();
         renderAll();
       }
       return;
     }
+    leaveEarQuiz();
     appMode = mode;
     saveMode(mode);
     showBasicsHint = false;
@@ -288,9 +355,9 @@ function init(): void {
     if (mode === 'basics') {
       basicsScreen = 'map';
       loadWorkspaceProject(createBasicLessonProject(basicsProgress.activeLessonId));
-    } else if (mode === 'lesson') {
-      lessonScreen = 'map';
-      loadWorkspaceProject(createLessonProject(lessonProgress.activeLessonId));
+    } else if (isMissionMode(mode)) {
+      missionTracks[mode].screen = 'map';
+      loadWorkspaceProject(createLessonProject(missionTracks[mode].progress.activeLessonId));
     } else {
       loadWorkspaceProject(getActiveSlot(songLibrary).project);
     }
@@ -317,24 +384,27 @@ function init(): void {
     selectBasicLesson(picked);
   }
 
-  function selectLesson(lessonId: string): void {
-    lessonProgress = { ...lessonProgress, activeLessonId: lessonId };
-    saveProgress(LESSON_STORAGE_KEY, lessonProgress);
-    lessonScreen = 'lesson';
+  function selectMissionLesson(mode: MissionMode, lessonId: string): void {
+    const track = missionTracks[mode];
+    track.progress = { ...track.progress, activeLessonId: lessonId };
+    saveProgress(track.storageKey, track.progress);
+    track.screen = 'lesson';
     showLessonHint = false;
-    if (appMode !== 'lesson') {
-      appMode = 'lesson';
-      saveMode('lesson');
+    leaveEarQuiz();
+    if (appMode !== mode) {
+      appMode = mode;
+      saveMode(mode);
     }
     loadWorkspaceProject(createLessonProject(lessonId));
   }
 
-  function reviewRandomCompletedLesson(): void {
+  function reviewRandomCompletedLesson(mode: MissionMode): void {
+    const lessonProgress = missionTracks[mode].progress;
     const done = lessonProgress.completedIds;
     if (done.length === 0) return;
     const pool = done.length > 1 ? done.filter((id) => id !== lessonProgress.activeLessonId) : done;
     const picked = pool[Math.floor(Math.random() * pool.length)] ?? done[0];
-    selectLesson(picked);
+    selectMissionLesson(mode, picked);
   }
 
   function openProjectInFreeSketch(source: SongProject, suggestedName?: string): void {
@@ -454,7 +524,7 @@ function init(): void {
           }
         );
       }
-      if (appMode === 'lesson') {
+      if (isMissionMode(appMode)) {
         const newlyCompleted = syncLessonBanner();
         if (newlyCompleted) renderTopControls();
       }
@@ -534,9 +604,7 @@ function init(): void {
   }
 
   function renderMobileThumbDock(report = analyzeSong(compiled, project)): void {
-    const isCourseMap =
-      (appMode === 'basics' && basicsScreen === 'map') ||
-      (appMode === 'lesson' && lessonScreen === 'map');
+    const isCourseMap = (appMode === 'basics' && basicsScreen === 'map') || isMissionMapScreen();
     if (isCourseMap) {
       mobileDockEl.hidden = true;
       mobileDockEl.innerHTML = '';
@@ -590,18 +658,21 @@ function init(): void {
     const modeSwitchHtml = `
       <div class="mode-switch">
         <button class="mode-pill${appMode === 'basics' ? ' active' : ''}" data-app-mode="basics" type="button">기초 입문 (${basicsProgress.completedIds.length}/${BASIC_LESSONS.length})</button>
-        <button class="mode-pill${appMode === 'lesson' ? ' active' : ''}" data-app-mode="lesson" type="button">실전 미션 (${lessonProgress.completedIds.length}/${LESSONS.length})</button>
+        <button class="mode-pill${appMode === 'lesson' ? ' active' : ''}" data-app-mode="lesson" type="button">실전 미션 (${missionTracks.lesson.progress.completedIds.length}/${LESSONS.length})</button>
+        <button class="mode-pill${appMode === 'genre' ? ' active' : ''}" data-app-mode="genre" type="button">장르 실습 (${missionTracks.genre.progress.completedIds.length}/${missionTracks.genre.lessons.length})</button>
         <button class="mode-pill${appMode === 'free' ? ' active' : ''}" data-app-mode="free" type="button">자유 스케치</button>
       </div>
     `;
 
     const topbarRightHtml = `<div class="topbar-right"><span class="audio-status-badge" id="audio-status-badge" hidden></span>${chordSwitchHtml}${modeSwitchHtml}</div>`;
 
-    if (appMode === 'basics' || (appMode === 'lesson' && lessonScreen === 'map')) {
+    if (appMode === 'basics' || isMissionMapScreen()) {
       const subText =
         appMode === 'basics'
           ? '귀로 원리를 듣고 내 손으로 한 음씩 쌓는 기초 학습 코스'
-          : `4유닛 ${LESSONS.length}강 실전 미션에서 원하는 단원을 골라 도전한다`;
+          : appMode === 'genre'
+            ? `${genreCourse.titleKo} 장르 실습에서 장면별 루프를 직접 완성한다`
+            : `4유닛 ${LESSONS.length}강 실전 미션에서 원하는 단원을 골라 도전한다`;
       topbarEl.innerHTML = `
         <div class="topbar-main">
           <div class="brand">
@@ -1050,24 +1121,82 @@ function init(): void {
     });
   }
 
+  function earQuizRequiredCount(lesson: LessonDefinition): number {
+    const rule = lesson.rules.find((r) => r.type === 'ear_quiz_correct');
+    return rule && rule.type === 'ear_quiz_correct' ? rule.minCount : 0;
+  }
+
+  function applyMuteState(next: TrackMuteState): void {
+    mutes.melody = next.melody;
+    mutes.chords = next.chords;
+    mutes.bass = next.bass;
+    mutes.drums = next.drums;
+    mutes.pad = next.pad;
+    transport.updateSong(compiled, project.bpm, project.melodyInstrument, mutes, chordView, volumes);
+  }
+
+  /** 솔로 듣기로 바꾼 음소거를 원래대로 돌린다. */
+  function restoreMutesFromSolo(): void {
+    if (!mutesBeforeSolo) return;
+    applyMuteState(mutesBeforeSolo);
+    mutesBeforeSolo = null;
+  }
+
+  function leaveEarQuiz(): void {
+    restoreMutesFromSolo();
+    earQuiz = createEarQuizSession();
+  }
+
+  function playEarQuizTrack(track: TrackKey | null): void {
+    if (track === null) {
+      restoreMutesFromSolo();
+    } else {
+      if (!mutesBeforeSolo) mutesBeforeSolo = { ...mutes };
+      applyMuteState(buildSoloTrackMutes(track));
+    }
+    transport.seekToBar(0);
+    renderTopControls();
+  }
+
+  function buildEarQuizView(lesson: LessonDefinition): EarQuizViewState | undefined {
+    if (!lesson.earQuiz) return undefined;
+    return {
+      channels: genreCourse.earQuizChannels,
+      correct: earQuiz.correct,
+      required: earQuizRequiredCount(lesson),
+      questionTrack: earQuiz.questionTrack,
+      soloTrack: earQuiz.soloTrack,
+      feedback: earQuiz.feedback,
+    };
+  }
+
   function syncLessonBanner(report = analyzeSong(compiled, project)): boolean {
-    if (appMode !== 'lesson') {
+    if (!isMissionMode(appMode)) {
       lessonBannerEl.hidden = true;
       lessonBannerEl.innerHTML = '';
       return false;
     }
+    const mode = appMode;
+    const track = missionTracks[mode];
+    const lessons = track.lessons;
     lessonBannerEl.hidden = false;
-    const lesson = getLessonById(lessonProgress.activeLessonId);
-    const evaluation = evaluateLesson(lesson.id, project, compiled, report);
+    const lesson = getLessonById(track.progress.activeLessonId, lessons);
+    const evaluation = evaluateLesson(lesson.id, project, compiled, report, {
+      earQuizCorrect: earQuiz.correct,
+    });
     let newlyCompleted = false;
-    if (evaluation.passed && !lessonProgress.completedIds.includes(lesson.id)) {
-      lessonProgress = {
-        ...lessonProgress,
-        completedIds: [...lessonProgress.completedIds, lesson.id],
+    if (evaluation.passed && !track.progress.completedIds.includes(lesson.id)) {
+      track.progress = {
+        ...track.progress,
+        completedIds: [...track.progress.completedIds, lesson.id],
       };
-      saveProgress(LESSON_STORAGE_KEY, lessonProgress);
+      saveProgress(track.storageKey, track.progress);
       newlyCompleted = true;
     }
+
+    const rerenderBanner = (): void => {
+      if (syncLessonBanner()) renderTopControls();
+    };
 
     renderLessonBanner(
       lessonBannerEl,
@@ -1076,14 +1205,15 @@ function init(): void {
       showLessonHint,
       {
         onBackToMap: () => {
-          lessonScreen = 'map';
+          track.screen = 'map';
+          leaveEarQuiz();
           transport.stop();
           renderAll();
         },
         onPrevLesson: () => {
-          const idx = LESSONS.findIndex((l) => l.id === lesson.id);
-          const prevLesson = LESSONS[idx - 1];
-          if (prevLesson) selectLesson(prevLesson.id);
+          const idx = lessons.findIndex((l) => l.id === lesson.id);
+          const prevLesson = lessons[idx - 1];
+          if (prevLesson) selectMissionLesson(mode, prevLesson.id);
         },
         onToggleHint: () => {
           showLessonHint = !showLessonHint;
@@ -1091,15 +1221,53 @@ function init(): void {
         },
         onResetLesson: () => {
           showLessonHint = false;
+          leaveEarQuiz();
           loadWorkspaceProject(createLessonProject(lesson.id));
         },
         onNextLesson: () => {
-          const idx = LESSONS.findIndex((l) => l.id === lesson.id);
-          const nextLesson = LESSONS[idx + 1];
-          if (nextLesson) selectLesson(nextLesson.id);
+          const idx = lessons.findIndex((l) => l.id === lesson.id);
+          const nextLesson = lessons[idx + 1];
+          if (nextLesson) selectMissionLesson(mode, nextLesson.id);
         },
         onExitToFree: () => switchMode('free'),
-      }
+        onSendToFree:
+          mode === 'genre'
+            ? () => {
+                leaveEarQuiz();
+                openProjectInFreeSketch(project, `${genreCourse.titleKo} ${lesson.order}강`);
+              }
+            : undefined,
+        onEarQuizSolo: (soloTrack) => {
+          earQuiz = { ...earQuiz, soloTrack, questionTrack: null, feedback: null };
+          playEarQuizTrack(soloTrack);
+          rerenderBanner();
+        },
+        onEarQuizAsk: () => {
+          const questionTrack =
+            earQuiz.questionTrack ??
+            pickEarQuizTrack(genreCourse.earQuizChannels, Math.random, earQuiz.lastTrack);
+          earQuiz = { ...earQuiz, questionTrack, soloTrack: null, feedback: null };
+          playEarQuizTrack(questionTrack);
+          rerenderBanner();
+        },
+        onEarQuizAnswer: (answer) => {
+          const asked = earQuiz.questionTrack;
+          if (!asked) return;
+          const askedLabel =
+            genreCourse.earQuizChannels.find((c) => c.track === asked)?.labelKo ?? asked;
+          const isCorrect = answer === asked;
+          earQuiz = {
+            ...earQuiz,
+            correct: earQuiz.correct + (isCorrect ? 1 : 0),
+            questionTrack: null,
+            soloTrack: asked,
+            lastTrack: asked,
+            feedback: { kind: isCorrect ? 'correct' : 'wrong', answerLabelKo: askedLabel },
+          };
+          rerenderBanner();
+        },
+      },
+      { track: track.view, earQuiz: buildEarQuizView(lesson) }
     );
     return newlyCompleted;
   }
@@ -1379,19 +1547,22 @@ function init(): void {
       return;
     }
 
-    if (appMode === 'lesson' && lessonScreen === 'map') {
+    if (isMissionMode(appMode) && missionTracks[appMode].screen === 'map') {
+      const mode = appMode;
+      const track = missionTracks[mode];
       basicsRootEl.hidden = true;
       lessonMapRootEl.hidden = false;
       sandboxRootEl.hidden = true;
       renderLessonCourseMap(
         lessonMapRootEl,
-        new Set(lessonProgress.completedIds),
-        lessonProgress.activeLessonId,
+        new Set(track.progress.completedIds),
+        track.progress.activeLessonId,
         {
-          onStartLesson: (id) => selectLesson(id),
-          onResumeActive: () => selectLesson(lessonProgress.activeLessonId),
-          onReviewRandomCompleted: reviewRandomCompletedLesson,
-        }
+          onStartLesson: (id) => selectMissionLesson(mode, id),
+          onResumeActive: () => selectMissionLesson(mode, track.progress.activeLessonId),
+          onReviewRandomCompleted: () => reviewRandomCompletedLesson(mode),
+        },
+        track.view
       );
       renderTopControls();
       return;
@@ -1408,9 +1579,7 @@ function init(): void {
   }
 
   bindAppShortcuts({
-    isBlocked: () =>
-      (appMode === 'basics' && basicsScreen === 'map') ||
-      (appMode === 'lesson' && lessonScreen === 'map'),
+    isBlocked: () => (appMode === 'basics' && basicsScreen === 'map') || isMissionMapScreen(),
     onUndo: performUndo,
     onRedo: performRedo,
     onTogglePlayback: togglePlayback,

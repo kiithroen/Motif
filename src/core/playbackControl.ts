@@ -220,3 +220,14 @@ export function isMetronomeBeat(step: number): { trigger: boolean; accent: boole
     accent: safe % 16 === 0,
   };
 }
+
+/**
+ * 지정한 트랙 하나만 들리도록 나머지 트랙을 모두 음소거한 상태를 만든다.
+ */
+export function buildSoloTrackMutes(soloTrack: TrackKey): TrackMuteState {
+  const mutes = createDefaultTrackMutes();
+  for (const key of TRACK_KEYS) {
+    mutes[key] = key !== soloTrack;
+  }
+  return mutes;
+}

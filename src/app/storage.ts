@@ -16,11 +16,12 @@ export const STORAGE_KEY = 'motif_project_v1';
 export const LIBRARY_STORAGE_KEY = 'motif_library_v1';
 export const LESSON_STORAGE_KEY = 'motif_lessons_v1';
 export const BASICS_STORAGE_KEY = 'motif_basics_v1';
+export const GENRE_STORAGE_KEY = 'motif_genre_v1';
 export const MODE_STORAGE_KEY = 'motif_mode_v1';
 export const CHORD_VIEW_STORAGE_KEY = 'motif_chord_view_v1';
 export const MIXER_VOLUMES_STORAGE_KEY = 'motif_mixer_volumes_v1';
 
-export type AppMode = 'basics' | 'lesson' | 'free';
+export type AppMode = 'basics' | 'lesson' | 'genre' | 'free';
 
 export interface ProgressStore {
   completedIds: string[];
@@ -35,7 +36,7 @@ function getStorage(storage?: Storage): Storage | null {
 export function loadInitialMode(storage?: Storage): AppMode {
   try {
     const raw = getStorage(storage)?.getItem(MODE_STORAGE_KEY);
-    if (raw === 'basics' || raw === 'lesson' || raw === 'free') return raw;
+    if (raw === 'basics' || raw === 'lesson' || raw === 'genre' || raw === 'free') return raw;
   } catch {
     // 저장 불가 환경은 기본 모드로 시작한다.
   }

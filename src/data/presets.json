@@ -137,6 +137,82 @@
         { "step": 10, "duration": 2, "direction": "down", "velocity": 0.64 },
         { "step": 12, "duration": 2, "direction": "down", "velocity": 0.72 }
       ]
+    },
+    {
+      "id": "chip_arpeggio",
+      "nameKo": "칩튠 고속 아르페지오",
+      "moodKo": "화음을 16분음표로 빠르게 펼치는 게임기 반주",
+      "defaultBpm": 140,
+      "kicks": [0, 8],
+      "snares": [4, 12],
+      "hats": [0, 2, 4, 6, 8, 10, 12, 14],
+      "bassSteps": [0, 4, 8, 12],
+      "chordStrums": [
+        { "step": 0, "duration": 1, "direction": "arp0", "velocity": 0.64 },
+        { "step": 1, "duration": 1, "direction": "arp1", "velocity": 0.52 },
+        { "step": 2, "duration": 1, "direction": "arp2", "velocity": 0.56 },
+        { "step": 3, "duration": 1, "direction": "arp1", "velocity": 0.5 },
+        { "step": 4, "duration": 1, "direction": "arp0", "velocity": 0.6 },
+        { "step": 5, "duration": 1, "direction": "arp1", "velocity": 0.5 },
+        { "step": 6, "duration": 1, "direction": "arp2", "velocity": 0.54 },
+        { "step": 7, "duration": 1, "direction": "arp1", "velocity": 0.5 },
+        { "step": 8, "duration": 1, "direction": "arp0", "velocity": 0.62 },
+        { "step": 9, "duration": 1, "direction": "arp1", "velocity": 0.5 },
+        { "step": 10, "duration": 1, "direction": "arp2", "velocity": 0.56 },
+        { "step": 11, "duration": 1, "direction": "arp1", "velocity": 0.5 },
+        { "step": 12, "duration": 1, "direction": "arp0", "velocity": 0.6 },
+        { "step": 13, "duration": 1, "direction": "arp1", "velocity": 0.5 },
+        { "step": 14, "duration": 1, "direction": "arp2", "velocity": 0.54 },
+        { "step": 15, "duration": 1, "direction": "arp1", "velocity": 0.5 }
+      ],
+      "pianoPattern": [
+        { "step": 0, "duration": 1, "direction": "arp0", "velocity": 0.64 },
+        { "step": 1, "duration": 1, "direction": "arp1", "velocity": 0.52 },
+        { "step": 2, "duration": 1, "direction": "arp2", "velocity": 0.56 },
+        { "step": 3, "duration": 1, "direction": "arp1", "velocity": 0.5 },
+        { "step": 4, "duration": 1, "direction": "arp0", "velocity": 0.6 },
+        { "step": 5, "duration": 1, "direction": "arp1", "velocity": 0.5 },
+        { "step": 6, "duration": 1, "direction": "arp2", "velocity": 0.54 },
+        { "step": 7, "duration": 1, "direction": "arp1", "velocity": 0.5 },
+        { "step": 8, "duration": 1, "direction": "arp0", "velocity": 0.62 },
+        { "step": 9, "duration": 1, "direction": "arp1", "velocity": 0.5 },
+        { "step": 10, "duration": 1, "direction": "arp2", "velocity": 0.56 },
+        { "step": 11, "duration": 1, "direction": "arp1", "velocity": 0.5 },
+        { "step": 12, "duration": 1, "direction": "arp0", "velocity": 0.6 },
+        { "step": 13, "duration": 1, "direction": "arp1", "velocity": 0.5 },
+        { "step": 14, "duration": 1, "direction": "arp2", "velocity": 0.54 },
+        { "step": 15, "duration": 1, "direction": "arp1", "velocity": 0.5 }
+      ]
+    },
+    {
+      "id": "chip_drive",
+      "nameKo": "칩튠 보스 드라이브",
+      "moodKo": "8분 베이스와 4분 킥이 몰아치는 고속 전투 리듬",
+      "defaultBpm": 160,
+      "kicks": [0, 4, 8, 12],
+      "snares": [4, 12],
+      "hats": [0, 2, 4, 6, 8, 10, 12, 14],
+      "bassSteps": [0, 2, 4, 6, 8, 10, 12, 14],
+      "chordStrums": [
+        { "step": 0, "duration": 2, "direction": "arp0", "velocity": 0.66 },
+        { "step": 2, "duration": 2, "direction": "arp1", "velocity": 0.54 },
+        { "step": 4, "duration": 2, "direction": "arp2", "velocity": 0.58 },
+        { "step": 6, "duration": 2, "direction": "arp1", "velocity": 0.54 },
+        { "step": 8, "duration": 2, "direction": "arp0", "velocity": 0.64 },
+        { "step": 10, "duration": 2, "direction": "arp1", "velocity": 0.54 },
+        { "step": 12, "duration": 2, "direction": "arp2", "velocity": 0.58 },
+        { "step": 14, "duration": 2, "direction": "arp1", "velocity": 0.56 }
+      ],
+      "pianoPattern": [
+        { "step": 0, "duration": 2, "direction": "arp0", "velocity": 0.66 },
+        { "step": 2, "duration": 2, "direction": "arp1", "velocity": 0.54 },
+        { "step": 4, "duration": 2, "direction": "arp2", "velocity": 0.58 },
+        { "step": 6, "duration": 2, "direction": "arp1", "velocity": 0.54 },
+        { "step": 8, "duration": 2, "direction": "arp0", "velocity": 0.64 },
+        { "step": 10, "duration": 2, "direction": "arp1", "velocity": 0.54 },
+        { "step": 12, "duration": 2, "direction": "arp2", "velocity": 0.58 },
+        { "step": 14, "duration": 2, "direction": "arp1", "velocity": 0.56 }
+      ]
     }
   ],
   "contours": [
