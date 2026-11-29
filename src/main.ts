@@ -1022,6 +1022,7 @@ function init(): void {
       mutes.pad = false;
       mutes.drums = false;
       metronome = applyDrumMuteToMetronome(metronome, false);
+      transport.setMetronome(metronome.enabled);
       saveTrackVolumes(volumes);
       const next = cloneProject(project);
       next.swing = PRESETS.playback.effects.defaultSwing;
