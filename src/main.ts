@@ -481,6 +481,8 @@ function init(): void {
     const prevCompiled = compiled;
     project = resolvedNext;
     compiled = compileSong(project, chordView);
+    // 미리보기는 바뀌기 전 곡을 기준으로 만든 것이라 곡이나 탭이 바뀌면 버린다.
+    previewVisualDiff = null;
     if (!tabOnly) {
       const diff = computeSongDiff(prevCompiled, compiled, {
         label: opts.changeLabel,
@@ -488,7 +490,6 @@ function init(): void {
       });
       if (diff.hasAnyChange) {
         lastVisualDiff = diff;
-        previewVisualDiff = null;
       }
     }
     if (appMode === 'free') {
@@ -1103,8 +1104,10 @@ function init(): void {
       chordView
     );
 
-    const displayedCompiled = previewVisualDiff ? previewVisualDiff.previewCompiled : compiled;
-    const displayedDiff = previewVisualDiff ? previewVisualDiff.diff : lastVisualDiff;
+    // L3 는 화면에 그린 음표를 그대로 편집해 저장하므로 미리보기 곡을 넘기지 않는다.
+    const activePreview = project.activeLayer === 'L3' ? null : previewVisualDiff;
+    const displayedCompiled = activePreview ? activePreview.previewCompiled : compiled;
+    const displayedDiff = activePreview ? activePreview.diff : lastVisualDiff;
 
     renderLayerEditor(mainEl, project, displayedCompiled, activeStep, {
       selectedDuration,
