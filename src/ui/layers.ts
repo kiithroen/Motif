@@ -849,7 +849,7 @@ function wireL2Events(
   });
 
   container.querySelector('#btn-l2-dup-ab')?.addEventListener('click', () => {
-    const next = duplicateAToBWithVariation(workingProject);
+    const next = duplicateAToBWithVariation(workingProject, callbacks.chordView);
     containerSectionTabMap.set(container, 'B');
     workingProject = cloneProject(next);
     callbacks.onProjectChange(next);

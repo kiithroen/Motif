@@ -649,10 +649,30 @@ export function compileSong(
   };
 }
 
+/**
+ * 구운 트랙 음표를 새 마디 수에 맞춘다.
+ * 줄이면 넘치는 음표를 자르고, 늘리면 코드 슬롯과 같은 방식으로 기존 마디를 순환 반복해 채운다.
+ */
+function resizeBakedNotes(notes: NoteEvent[], prevBars: number, nextBars: number): NoteEvent[] {
+  const prevSteps = prevBars * 16;
+  const maxStep = nextBars * 16;
+  const source = notes.filter((n) => n.step >= 0 && n.step < prevSteps);
+  const out = source.filter((n) => n.step < maxStep).map((n) => ({ ...n }));
+  for (let offset = prevSteps; offset < maxStep; offset += prevSteps) {
+    for (const n of source) {
+      const step = n.step + offset;
+      if (step >= maxStep) continue;
+      out.push({ ...n, id: `${n.id}_r${offset / 16}`, step });
+    }
+  }
+  return normalizePolyNotes(out, maxStep);
+}
+
 export function resizeProjectBars(project: SongProject, nextBars: BarCount): SongProject {
   const next = cloneProject(project);
   if (next.bars === nextBars) return next;
-  const prevSlots = next.chain.chords;
+  const prevBars = next.bars;
+  const prevSlots = next.chain.chords.slice(0, prevBars);
   const fallback = buildChordsFromProgression(next.blocks.progressionId, nextBars);
   const resizedChords: ChordSlot[] = [];
   for (let bar = 0; bar < nextBars; bar++) {
@@ -667,38 +687,28 @@ export function resizeProjectBars(project: SongProject, nextBars: BarCount): Son
   }
   next.bars = nextBars;
   next.chain.chords = resizedChords;
-  if (next.baked) {
-    const maxStep = nextBars * 16;
-    next.bakedMelody = normalizePolyNotes(
-      next.bakedMelody.filter((n) => n.step < maxStep),
-      maxStep
-    );
-  }
-  if (next.bakedBass) {
-    const maxStep = nextBars * 16;
-    next.bakedBass = normalizePolyNotes(
-      next.bakedBass.filter((n) => n.step < maxStep),
-      maxStep
-    );
-  }
-  if (next.bakedChords) {
-    const maxStep = nextBars * 16;
-    next.bakedChords = normalizePolyNotes(
-      next.bakedChords.filter((n) => n.step < maxStep),
-      maxStep
-    );
-  }
-  if (next.bakedPad) {
-    const maxStep = nextBars * 16;
-    next.bakedPad = normalizePolyNotes(
-      next.bakedPad.filter((n) => n.step < maxStep),
-      maxStep
-    );
-  }
+  if (next.baked) next.bakedMelody = resizeBakedNotes(next.bakedMelody, prevBars, nextBars);
+  if (next.bakedBass) next.bakedBass = resizeBakedNotes(next.bakedBass, prevBars, nextBars);
+  if (next.bakedChords) next.bakedChords = resizeBakedNotes(next.bakedChords, prevBars, nextBars);
+  if (next.bakedPad) next.bakedPad = resizeBakedNotes(next.bakedPad, prevBars, nextBars);
   return next;
 }
 
-export function duplicateAToBWithVariation(project: SongProject): SongProject {
+function chordSlotKey(slot: ChordSlot): string {
+  return JSON.stringify([
+    slot.degree,
+    slot.extension ?? 'triad',
+    slot.inversion ?? 0,
+    slot.halfDegree ?? null,
+    slot.halfExtension ?? 'triad',
+    slot.halfInversion ?? 0,
+  ]);
+}
+
+export function duplicateAToBWithVariation(
+  project: SongProject,
+  chordInstrument: ChordInstrument = 'piano'
+): SongProject {
   const next = project.bars === 16 ? cloneProject(project) : resizeProjectBars(project, 16);
   const partA = next.chain.chords.slice(0, 8);
   const partB = partA.map((slot, idx) => ({
@@ -750,6 +760,33 @@ export function duplicateAToBWithVariation(project: SongProject): SongProject {
         ? { ...m, enabled: true, amount: Math.max(0.65, m.amount) }
         : m
     );
+  }
+
+  // 구운 반주 트랙은 A 를 B 로 복제하되, 코드를 변주한 마디는 바뀐 코드에 맞춘 기본 반주로 채운다.
+  const hasBakedAccomp = Boolean(next.bakedChords || next.bakedBass || next.bakedPad);
+  if (hasBakedAccomp) {
+    const variedBars = new Set(
+      partB
+        .map((slot, idx) => (chordSlotKey(slot) !== chordSlotKey(partA[idx]) ? 8 + idx : -1))
+        .filter((bar) => bar >= 0)
+    );
+    const generated = compileSong(
+      { ...cloneProject(next), bakedChords: undefined, bakedBass: undefined, bakedPad: undefined },
+      chordInstrument
+    );
+    const copyAToB = (notes: NoteEvent[], generatedNotes: NoteEvent[]): NoteEvent[] => {
+      const a = notes.filter((n) => n.step >= 0 && n.step < 128).map((n) => ({ ...n }));
+      const b = a
+        .filter((n) => !variedBars.has(Math.floor(n.step / 16) + 8))
+        .map((n) => ({ ...n, id: `${n.id}_b`, step: n.step + 128 }));
+      const filled = generatedNotes
+        .filter((n) => variedBars.has(Math.floor(n.step / 16)))
+        .map((n) => ({ ...n }));
+      return normalizePolyNotes([...a, ...b, ...filled], 256);
+    };
+    if (next.bakedChords) next.bakedChords = copyAToB(next.bakedChords, generated.chords);
+    if (next.bakedBass) next.bakedBass = copyAToB(next.bakedBass, generated.bass);
+    if (next.bakedPad) next.bakedPad = copyAToB(next.bakedPad, generated.pad);
   }
   return next;
 }

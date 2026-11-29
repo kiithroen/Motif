@@ -149,6 +149,56 @@ describe('3-tier song compiler', () => {
     expect(getPreviewCacheStats().misses).toBe(afterFirstPass.misses + 1);
   });
 
+  it('repeats baked tracks when bars grow and trims them when bars shrink', () => {
+    const base = resizeProjectBars(createDefaultProject(), 8);
+    const c8 = compileSong(base);
+    const baked = bakeProjectMelody(base);
+    baked.bakedBass = c8.bass.map((n) => ({ ...n, origin: 'user' as const }));
+    baked.bakedPad = c8.pad.map((n) => ({ ...n }));
+
+    const grown = resizeProjectBars(baked, 16);
+    const barsWith = (notes: { step: number }[]) => new Set(notes.map((n) => Math.floor(n.step / 16)));
+    for (let bar = 0; bar < 16; bar++) {
+      expect(barsWith(grown.bakedBass!).has(bar)).toBe(true);
+      expect(barsWith(grown.bakedPad!).has(bar)).toBe(true);
+    }
+    expect(grown.bakedMelody.filter((n) => n.step >= 128)).toHaveLength(
+      baked.bakedMelody.filter((n) => n.step < 128).length
+    );
+    expect(new Set(grown.bakedBass!.map((n) => n.id)).size).toBe(grown.bakedBass!.length);
+
+    const shrunk = resizeProjectBars(grown, 4);
+    expect(shrunk.bakedBass!.every((n) => n.step + n.duration <= 64)).toBe(true);
+  });
+
+  it('copies baked accompaniment to section B and refills only the varied chord bars', () => {
+    const base = resizeProjectBars(createDefaultProject(), 8);
+    const c8 = compileSong(base);
+    base.bakedBass = c8.bass.map((n) => ({ ...n, velocity: 0.31, origin: 'user' as const }));
+
+    const varied = duplicateAToBWithVariation(base);
+    const compiled = compileSong(varied);
+    const variedBars = new Set(
+      varied.chain.chords
+        .slice(8)
+        .map((slot, idx) => (JSON.stringify({ ...slot, bar: 0 }) !== JSON.stringify({ ...varied.chain.chords[idx], bar: 0 }) ? 8 + idx : -1))
+        .filter((b) => b >= 0)
+    );
+    expect(variedBars.size).toBeGreaterThan(0);
+    for (let bar = 8; bar < 16; bar++) {
+      const inBar = compiled.bass.filter((n) => Math.floor(n.step / 16) === bar);
+      expect(inBar.length).toBeGreaterThan(0);
+      if (variedBars.has(bar)) {
+        // 바뀐 코드 마디는 새 코드 근음으로 다시 채운다.
+        const rc = resolveChordAtStep(compiled, bar * 16);
+        expect(inBar.some((n) => n.midi % 12 === rc.pitchClasses[0] % 12 || n.midi === rc.bassMidi)).toBe(true);
+      } else {
+        // 그대로인 마디는 A 의 손질(세기)을 그대로 가져온다.
+        expect(inBar.every((n) => n.velocity === 0.31)).toBe(true);
+      }
+    }
+  });
+
   it('supports 16-bar expansion, A-to-B variation, and 2-chord split bars', () => {
     const base = createDefaultProject();
     const proj16 = resizeProjectBars(base, 16);
