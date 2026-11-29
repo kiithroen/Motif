@@ -413,7 +413,7 @@ export function renderLayerEditor(
   if (layer === 'L1') {
     containerSelectionMap.delete(container);
     detachContainerKeyHandler(container);
-    container.innerHTML = tabsHtml + miniPrHtml + renderL1Body(project);
+    container.innerHTML = tabsHtml + renderL1Body(project) + `<div class="mini-pr-after">${miniPrHtml}</div>`;
     wireTabs(container, project, callbacks);
     wireMiniPr();
     wireL1Events(container, project, callbacks);

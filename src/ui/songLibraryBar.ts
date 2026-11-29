@@ -75,12 +75,13 @@ export function renderSongLibraryBar(
     )
     .join('');
 
-  const deleteControlHtml = isConfirmingBarDelete
+  const deleteConfirmHtml = isConfirmingBarDelete
     ? `
+      <span class="song-library-confirm-text">'${escapeHtml(activeSlot.name)}' 곡을 지울까?</span>
       <button class="btn btn-chip btn-danger" id="btn-slot-delete-confirm" type="button">삭제 확인</button>
       <button class="btn btn-chip" id="btn-slot-delete-cancel" type="button">취소</button>
     `
-    : `<button class="btn btn-chip" id="btn-slot-delete" type="button"${canDelete ? '' : ' disabled title="최소 1개 슬롯은 유지해야 합니다"'}>삭제</button>`;
+    : '';
 
   const noticeHtml = uiState.notice
     ? `
@@ -142,8 +143,8 @@ export function renderSongLibraryBar(
   container.innerHTML = `
     <div class="song-library-bar-main">
       <div class="song-library-left">
-        <span class="song-library-count">내 스케치 (${library.slots.length}/${maxSlots})</span>
-        <select class="song-slot-select" id="sel-song-slot" aria-label="저장된 곡 슬롯 선택">
+        <span class="song-library-count" title="저장한 곡 수 / 최대 곡 수">내 곡 ${library.slots.length}/${maxSlots}</span>
+        <select class="song-slot-select" id="sel-song-slot" aria-label="저장된 곡 선택">
           ${slotOptionsHtml}
         </select>
         <input
@@ -157,13 +158,20 @@ export function renderSongLibraryBar(
         />
       </div>
       <div class="song-library-actions">
+        ${deleteConfirmHtml}
         <button class="btn btn-chip" id="btn-slot-new" type="button"${atCapacity ? ' disabled' : ''}>+ 새 곡</button>
-        <button class="btn btn-chip" id="btn-slot-duplicate" type="button"${atCapacity ? ' disabled' : ''}>복제</button>
-        ${deleteControlHtml}
-        <button class="btn btn-chip${uiState.drawerOpen ? ' active' : ''}" id="btn-slot-drawer" type="button">슬롯 목록</button>
-        <button class="btn btn-chip" id="btn-export-song" type="button">곡 JSON 저장</button>
-        <button class="btn btn-chip" id="btn-export-library" type="button">전체 백업</button>
-        <button class="btn btn-chip" id="btn-import-json" type="button"${atCapacity ? ' disabled' : ''}>JSON 불러오기</button>
+        <details class="menu-dropdown" id="song-library-menu">
+          <summary class="btn btn-chip">곡 관리 ▾</summary>
+          <div class="menu-dropdown-panel" role="menu">
+            <button class="btn btn-chip${uiState.drawerOpen ? ' active' : ''}" id="btn-slot-drawer" type="button" role="menuitem">${uiState.drawerOpen ? '곡 목록 닫기' : '모든 곡 보기'}</button>
+            <button class="btn btn-chip" id="btn-slot-duplicate" type="button" role="menuitem"${atCapacity ? ' disabled' : ''}>이 곡 복제</button>
+            <button class="btn btn-chip" id="btn-slot-delete" type="button" role="menuitem"${canDelete ? '' : ' disabled title="곡이 하나뿐이라 지울 수 없다"'}>이 곡 삭제</button>
+            <hr class="menu-dropdown-sep" />
+            <button class="btn btn-chip" id="btn-export-song" type="button" role="menuitem">이 곡을 파일로 저장</button>
+            <button class="btn btn-chip" id="btn-export-library" type="button" role="menuitem">모든 곡 백업 파일 저장</button>
+            <button class="btn btn-chip" id="btn-import-json" type="button" role="menuitem"${atCapacity ? ' disabled' : ''}>백업·곡 파일 불러오기</button>
+          </div>
+        </details>
         <input id="inp-import-json" type="file" accept=".json,application/json" hidden />
       </div>
     </div>

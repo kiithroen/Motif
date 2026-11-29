@@ -262,18 +262,19 @@ function init(): void {
     const badge = topbarEl.querySelector<HTMLElement>('#audio-status-badge');
     if (!badge) return;
     badge.className = `audio-status-badge ${status}`;
-    if (status === 'idle') {
+    // 정상 로딩이 끝나면 배지를 숨기고, 로딩 중이거나 대체 음원으로 떨어졌을 때만 보인다.
+    if (status === 'idle' || status === 'ready') {
       badge.hidden = true;
       badge.textContent = '';
       return;
     }
     badge.hidden = false;
     if (status === 'loading') {
-      badge.textContent = '음원 로딩 중...';
-    } else if (status === 'ready') {
-      badge.textContent = '실제 악기 음원';
+      badge.textContent = '악기 소리 불러오는 중...';
+      badge.title = '처음 한 번은 악기 음원을 내려받느라 시간이 걸린다';
     } else {
-      badge.textContent = '기본 신스 음원';
+      badge.textContent = '간이 소리로 재생 중';
+      badge.title = '실제 악기 음원을 불러오지 못해 간단한 신스 소리로 재생한다';
     }
   }
 
@@ -284,6 +285,16 @@ function init(): void {
   const handleFirstGesture = (): void => {
     audio.preload();
   };
+  // 드롭다운 메뉴(details.menu-dropdown)는 바깥을 누르거나 항목을 고르면 닫는다.
+  document.addEventListener('click', (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    document.querySelectorAll<HTMLDetailsElement>('details.menu-dropdown[open]').forEach((menu) => {
+      const pickedItem = target?.closest('.menu-dropdown-panel button') && menu.contains(target);
+      if (pickedItem || !target || !menu.contains(target)) {
+        menu.open = false;
+      }
+    });
+  });
   window.addEventListener('pointerdown', handleFirstGesture, { once: true });
   window.addEventListener('keydown', handleFirstGesture, { once: true });
 
@@ -670,7 +681,8 @@ function init(): void {
       </div>
     `;
 
-    const topbarRightHtml = `<div class="topbar-right"><span class="audio-status-badge" id="audio-status-badge" hidden></span>${chordSwitchHtml}${modeSwitchHtml}</div>`;
+    const topbarRightHtml = `<div class="topbar-right">${chordSwitchHtml}${modeSwitchHtml}</div>`;
+    const audioBadgeHtml = '<span class="audio-status-badge" id="audio-status-badge" hidden></span>';
 
     if (appMode === 'basics' || isMissionMapScreen()) {
       const subText =
@@ -684,7 +696,7 @@ function init(): void {
           <div class="brand">
             <div class="brand-mark">M</div>
             <div>
-              <div class="brand-title">Motif 작곡 스케치북</div>
+              <div class="brand-title">Motif 작곡 스케치북 ${audioBadgeHtml}</div>
               <div class="brand-sub">${subText}</div>
             </div>
           </div>
@@ -780,6 +792,7 @@ function init(): void {
       `
       : '';
 
+    const mutedTrackCount = mixerTracks.filter((t) => mutes[t.key]).length;
     const mobileSummaryLabel = `${NOTE_NAMES_SHARP[project.keyRoot]} ${project.mode === 'major' ? '장' : '단'} · ${project.bars}마디 · ${project.bpm}BPM ${mobileToolsOpen ? '▲' : '▼'}`;
 
     topbarEl.innerHTML = `
@@ -787,7 +800,7 @@ function init(): void {
         <div class="brand">
           <div class="brand-mark">M</div>
           <div>
-            <div class="brand-title">Motif 작곡 스케치북</div>
+            <div class="brand-title">Motif 작곡 스케치북 ${audioBadgeHtml}</div>
             <div class="brand-sub">L1 블록 → L2 변형 체인 → L3 음표로 배우는 4/8/16마디 작곡</div>
           </div>
         </div>
@@ -800,7 +813,7 @@ function init(): void {
           </button>
           <button class="btn" id="btn-undo" type="button" title="되돌리기 (Ctrl+Z)"${history.canUndo() ? '' : ' disabled'}>↩ 되돌리기</button>
           <button class="btn" id="btn-redo" type="button" title="다시 실행 (Ctrl+Y)"${history.canRedo() ? '' : ' disabled'}>↪ 다시 실행</button>
-          <button class="btn btn-chip${mixerOpen ? ' active' : ''}" id="btn-mixer-toggle" type="button" title="트랙별 볼륨 믹서 열기/닫기">믹서</button>
+          <button class="btn btn-chip${mixerOpen ? ' active' : ''}" id="btn-mixer-toggle" type="button" title="트랙별 볼륨·음소거와 효과 조절">${mutedTrackCount > 0 ? `믹서 (음소거 ${mutedTrackCount})` : '믹서'}</button>
           <button class="btn btn-chip mobile-tools-toggle${mobileToolsOpen ? ' active' : ''}" id="btn-mobile-tools-toggle" type="button" aria-expanded="${mobileToolsOpen ? 'true' : 'false'}">${mobileSummaryLabel}</button>
         </div>
         <div class="controls-row topbar-tools-extra${mobileToolsOpen ? ' open' : ''}">
@@ -840,15 +853,16 @@ function init(): void {
             </select>
             <button class="btn btn-chip${project.chiptuneMode ? ' active' : ''}" id="btn-chiptune-mode" type="button" title="반주·베이스·드럼을 8비트 칩튠 음색 세트로 전환한다">8비트 세트</button>
           </div>
-          <button class="btn btn-chip${mutes.melody ? ' muted' : ''}" data-mute="melody" type="button">멜로디</button>
-          <button class="btn btn-chip${mutes.chords ? ' muted' : ''}" data-mute="chords" type="button">코드</button>
-          <button class="btn btn-chip${mutes.bass ? ' muted' : ''}" data-mute="bass" type="button">베이스</button>
-          <button class="btn btn-chip${mutes.drums ? ' muted' : ''}" data-mute="drums" type="button">드럼</button>
           <button class="btn btn-chip${metronome.enabled ? ' active' : ''}" id="btn-metronome" type="button" title="드럼 음소거 시 자동으로 켜지며 수동으로도 전환할 수 있다">${metronomeLabel}</button>
           <button class="btn" id="btn-seed" type="button" title="랜덤 초안 다시 뽑기">랜덤 초안</button>
-          <button class="btn" id="btn-midi" type="button">MIDI 저장</button>
-          <button class="btn" id="btn-wav" type="button" title="지금 곡을 한 번 재생한 오디오로 렌더링해 끝 잔향까지 담아 저장한다"${wavRendering ? ' disabled' : ''}>${wavRendering === 'plain' ? 'WAV 렌더링 중...' : 'WAV 저장'}</button>
-          <button class="btn" id="btn-wav-loop" type="button" title="끝마디 잔향을 첫 마디에 겹쳐 게임 엔진에서 무한 반복해도 이음매가 없는 루프 WAV로 저장한다"${wavRendering ? ' disabled' : ''}>${wavRendering === 'loop' ? 'WAV 렌더링 중...' : '루프 WAV 저장'}</button>
+          <details class="menu-dropdown" id="export-menu">
+            <summary class="btn"${wavRendering ? ' aria-busy="true"' : ''}>${wavRendering ? 'WAV 만드는 중...' : '내보내기 ▾'}</summary>
+            <div class="menu-dropdown-panel" role="menu">
+              <button class="btn btn-chip" id="btn-midi" type="button" role="menuitem" title="다른 작곡 프로그램(DAW)에서 이어서 편집할 수 있는 악보 파일">MIDI 파일 저장</button>
+              <button class="btn btn-chip" id="btn-wav" type="button" role="menuitem" title="지금 곡을 한 번 재생한 오디오로 렌더링해 끝 잔향까지 담아 저장한다"${wavRendering ? ' disabled' : ''}>오디오(WAV) 저장</button>
+              <button class="btn btn-chip" id="btn-wav-loop" type="button" role="menuitem" title="끝마디 잔향을 첫 마디에 겹쳐 게임 엔진에서 무한 반복해도 이음매가 없는 루프 WAV로 저장한다"${wavRendering ? ' disabled' : ''}>반복 재생용 오디오(루프 WAV) 저장</button>
+            </div>
+          </details>
         </div>
       </div>
       ${mixerPanelHtml}
@@ -931,12 +945,6 @@ function init(): void {
         next.melodyInstrument = 'chiptune_pulse50';
       }
       updateState(next);
-    });
-
-    topbarEl.querySelectorAll<HTMLButtonElement>('[data-mute]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        toggleTrackMute(btn.dataset.mute as TrackKey);
-      });
     });
 
     topbarEl.querySelectorAll<HTMLButtonElement>('[data-mix-mute]').forEach((btn) => {
