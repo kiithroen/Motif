@@ -212,10 +212,44 @@ const SHARP_TO_FLAT_ROOT: Record<string, string> = {
   'A#': 'Bb',
 };
 
+/** 표준 조율 개방현 음높이(6번줄 E2 -> 1번줄 E4). */
+const OPEN_STRING_MIDI = [40, 45, 50, 55, 59, 64];
+
+/**
+ * 기본형 운지에서 베이스음보다 낮은 줄을 막아 전위 코드 운지를 만든다.
+ * 베이스음을 내는 줄이 없거나 남는 줄이 3줄 미만이면 null 을 돌려준다.
+ */
+function deriveSlashFrets(frets: number[], bassPc: number): number[] | null {
+  const lowest = frets.findIndex((f, idx) => f >= 0 && wrapPc(OPEN_STRING_MIDI[idx] + f) === bassPc);
+  if (lowest < 0) return null;
+  const derived = frets.map((f, idx) => (idx < lowest ? -1 : f));
+  return derived.filter((f) => f >= 0).length >= 3 ? derived : null;
+}
+
 export function getGuitarDiagram(chord: ResolvedChord): GuitarChordDiagram {
-  const exact = GUITAR_CHORDS[chord.symbol] ?? GUITAR_CHORDS[chord.baseSymbol];
+  if (chord.inversion > 0) {
+    const sharpRoot = NOTE_NAMES_SHARP[chord.rootPc];
+    const flatRoot = SHARP_TO_FLAT_ROOT[sharpRoot];
+    const slashSuffix = chord.symbol.slice(sharpRoot.length);
+    const exactSlash = GUITAR_CHORDS[chord.symbol] ?? (flatRoot ? GUITAR_CHORDS[`${flatRoot}${slashSuffix}`] : undefined);
+    if (exactSlash) {
+      return { symbol: chord.symbol, frets: [...exactSlash.frets], baseFret: exactSlash.baseFret };
+    }
+    const base = getRootPositionDiagram(chord);
+    const derived = deriveSlashFrets(base.frets, chord.pitchClasses[chord.inversion]);
+    if (derived) {
+      return { symbol: chord.symbol, frets: derived, baseFret: base.baseFret };
+    }
+    // 베이스음을 낼 수 없는 운지는 이름표를 기본형으로 두어 운지와 어긋나지 않게 한다.
+    return { ...base, symbol: chord.baseSymbol };
+  }
+  return getRootPositionDiagram(chord);
+}
+
+function getRootPositionDiagram(chord: ResolvedChord): GuitarChordDiagram {
+  const exact = GUITAR_CHORDS[chord.baseSymbol];
   if (exact) {
-    return { symbol: chord.symbol, frets: [...exact.frets], baseFret: exact.baseFret };
+    return { symbol: chord.baseSymbol, frets: [...exact.frets], baseFret: exact.baseFret };
   }
 
   const sharpRoot = NOTE_NAMES_SHARP[chord.rootPc];
@@ -225,7 +259,7 @@ export function getGuitarDiagram(chord: ResolvedChord): GuitarChordDiagram {
     const flatSymbol = `${flatRoot}${baseSuffix}`;
     const flatMatch = GUITAR_CHORDS[flatSymbol];
     if (flatMatch) {
-      return { symbol: chord.symbol, frets: [...flatMatch.frets], baseFret: flatMatch.baseFret };
+      return { symbol: chord.baseSymbol, frets: [...flatMatch.frets], baseFret: flatMatch.baseFret };
     }
   }
 
@@ -233,13 +267,13 @@ export function getGuitarDiagram(chord: ResolvedChord): GuitarChordDiagram {
     const baseSymbol = `${sharpRoot}${chord.quality === 'minor' ? 'm' : ''}`;
     const fallback = GUITAR_CHORDS[baseSymbol];
     if (fallback) {
-      return { symbol: chord.symbol, frets: [...fallback.frets], baseFret: fallback.baseFret };
+      return { symbol: chord.baseSymbol, frets: [...fallback.frets], baseFret: fallback.baseFret };
     }
     if (flatRoot) {
       const flatBaseSymbol = `${flatRoot}${chord.quality === 'minor' ? 'm' : ''}`;
       const flatFallback = GUITAR_CHORDS[flatBaseSymbol];
       if (flatFallback) {
-        return { symbol: chord.symbol, frets: [...flatFallback.frets], baseFret: flatFallback.baseFret };
+        return { symbol: chord.baseSymbol, frets: [...flatFallback.frets], baseFret: flatFallback.baseFret };
       }
     }
   }
@@ -249,7 +283,7 @@ export function getGuitarDiagram(chord: ResolvedChord): GuitarChordDiagram {
     const shift = wrapPc(chord.rootPc - 9);
     const frets = [-1, shift, shift + 1, shift + 2, shift + 1, -1];
     return {
-      symbol: chord.symbol,
+      symbol: chord.baseSymbol,
       frets,
       baseFret: shift <= 2 ? 1 : shift,
     };
@@ -264,7 +298,7 @@ export function getGuitarDiagram(chord: ResolvedChord): GuitarChordDiagram {
         ? [0, 2, 0, 1, 0, 0]
         : [0, 2, 2, 1, 0, 0];
   return {
-    symbol: chord.symbol,
+    symbol: chord.baseSymbol,
     frets: shape.map((f) => f + shift),
     baseFret: Math.max(1, shift),
   };

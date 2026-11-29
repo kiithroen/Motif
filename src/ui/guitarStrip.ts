@@ -96,8 +96,13 @@ export function buildChordDiagramSvg(chord: ResolvedChord): string {
     }
   }
   const fretTag = base > 1 ? `<text x="2" y="${yStart + 9}" font-size="8" fill="#fbbf24">${base}f</text>` : '';
+  // 전위 베이스음을 낼 수 없는 운지는 기본형 운지를 보여 주므로 그 사실을 밝힌다.
+  const shapeTag =
+    diag.symbol !== chord.symbol
+      ? `<text class="chord-shape-tag" x="${xStart + stringGap * 2.5}" y="${h - 1}" text-anchor="middle" font-size="9" font-weight="700" fill="#fbbf24">${diag.symbol} 폼</text>`
+      : '';
 
-  return `<svg class="chord-svg-guitar" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-label="${chord.symbol} 기타 운지표">${fretTag}${lines}${markers}</svg>`;
+  return `<svg class="chord-svg-guitar" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-label="${diag.symbol} 기타 운지표">${fretTag}${shapeTag}${lines}${markers}</svg>`;
 }
 
 export function renderGuitarStrip(

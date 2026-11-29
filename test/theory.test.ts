@@ -1,3 +1,4 @@
+import { PRESETS } from '../src/core/model';
 import { describe, expect, it } from 'vitest';
 import guitarChordsRaw from '../src/data/guitarChords.json';
 import {
@@ -95,4 +96,22 @@ describe('music theory helpers', () => {
     expect(diagSlash.symbol).toBe('C/E');
     expect(diagSlash.frets).toHaveLength(6);
   });
+
+  it('keeps the guitar diagram label consistent with the lowest sounding string for inversions', () => {
+    const open = [40, 45, 50, 55, 59, 64];
+    let derivedSlash = 0;
+    for (const degree of PRESETS.availableDegrees) {
+      for (const inversion of [1, 2] as const) {
+        const chord = resolveChord(degree, 0, 'major', 'triad', inversion);
+        const diag = getGuitarDiagram(chord);
+        if (diag.symbol === chord.baseSymbol) continue;
+        expect(diag.symbol).toBe(chord.symbol);
+        const lowest = diag.frets.findIndex((f) => f >= 0);
+        expect(wrapPc(open[lowest] + diag.frets[lowest])).toBe(chord.pitchClasses[chord.inversion]);
+        derivedSlash++;
+      }
+    }
+    expect(derivedSlash).toBeGreaterThan(0);
+  });
 });
+
