@@ -147,9 +147,7 @@ function getL3Track(container: HTMLElement): L3EditTrack {
 
 function getTrackPitchBounds(track: L3EditTrack): { minMidi: number; maxMidi: number } {
   const cfg = PRESETS.pianoRoll;
-  if (track === 'bass') return { minMidi: 24, maxMidi: 60 };
-  if (track === 'chords') return { minMidi: 36, maxMidi: 84 };
-  if (track === 'pad') return { minMidi: 48, maxMidi: 84 };
+  if (track === 'chords' || track === 'bass' || track === 'pad') return { ...cfg.trackBounds[track] };
   return { minMidi: cfg.minMidi, maxMidi: cfg.maxMidi };
 }
 
@@ -1148,7 +1146,7 @@ function renderDrumSequencer(project: SongProject, trackTabsHtml: string): strin
   const fillEnabled = Boolean(pattern.fillEnabled);
   const fillRows = rows
     .map((r) => {
-      const cells = [12, 13, 14, 15]
+      const cells = PRESETS.drums.fill.steps
         .map((s) => {
           const active = fillSteps.some((f) => f.kind === r.kind && f.step === s);
           return `<button class="drum-cell${active ? ' active' : ''}" data-fill-kind="${r.kind}" data-fill-step="${s}" type="button" aria-pressed="${active}" title="필인 ${r.label} ${s + 1}스텝"></button>`;

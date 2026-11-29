@@ -212,9 +212,34 @@ export interface PianoRollZoomOption {
   scale: number;
 }
 
+export interface PitchRange {
+  minMidi: number;
+  maxMidi: number;
+}
+
+export interface DrumPresets {
+  velocity: {
+    kick: number;
+    snare: number;
+    hatAccent: number;
+    hat: number;
+    clap: number;
+    fill: number;
+    fillClap: number;
+  };
+  fill: {
+    /** 이 마디 수마다 마지막 마디에 필인을 넣는다. */
+    everyBars: number;
+    /** 필인을 찍을 수 있는 마디 안 스텝(오름차순). 첫 스텝부터 기본 패턴을 비운다. */
+    steps: number[];
+    defaultSteps: DrumFillEvent[];
+  };
+}
+
 export interface PianoRollPresets {
   minMidi: number;
   maxMidi: number;
+  trackBounds: Record<'chords' | 'bass' | 'pad', PitchRange>;
   baseStepWidth: number;
   baseRowHeight: number;
   mouseDragThresholdPx: number;
@@ -261,6 +286,7 @@ export interface PresetsData {
   playback: PlaybackPresets;
   library: LibraryPresets;
   pianoRoll: PianoRollPresets;
+  drums: DrumPresets;
 }
 
 export const PRESETS = presetsRaw as PresetsData;

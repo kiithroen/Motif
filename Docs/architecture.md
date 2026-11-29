@@ -11,7 +11,7 @@
 
 ## 모듈 분리
 
-- `src/data/*.json`: 프리셋·그루브·윤곽·변형 메타데이터·음표 길이 옵션·분석 임계값·믹서/메트로놈 재생 설정·곡 라이브러리 제한·피아노롤 터치/배율 메트릭(`presets.json`), 기타 6현 운지표(`guitarChords.json`), 14강 기초 원리·귀 훈련·클래식 해부 커리큘럼(`basics.json`), 12강 실전 미션 커리큘럼(`lessons.json`), 장르 실습 코스·귀 훈련 채널 설명(`genreCourses.json`), Gemini 튜터 모델·생성 옵션·국소 비교 제한·질문 프리셋(`coach.json`).
+- `src/data/*.json`: 프리셋·그루브·윤곽·변형 메타데이터·음표 길이 옵션·분석 임계값·믹서/메트로놈·이펙트·렌더 재생 설정(`playback`)·드럼 세기와 필인 스텝(`drums`)·곡 라이브러리 제한·피아노롤 터치/배율 메트릭과 트랙별 음역(`pianoRoll.trackBounds`, L3 편집과 불러오기 보정이 함께 쓴다)(`presets.json`), 기타 6현 운지표(`guitarChords.json`), 14강 기초 원리·귀 훈련·클래식 해부 커리큘럼(`basics.json`), 12강 실전 미션 커리큘럼(`lessons.json`), 장르 실습 코스·귀 훈련 채널 설명(`genreCourses.json`), Gemini 튜터 모델·생성 옵션·국소 비교 제한·질문 프리셋(`coach.json`).
 - `src/core/`: DOM·오디오·네트워크 비의존 순수 로직(`theory.ts`, `model.ts`, `projectLibrary.ts`, `compiler.ts`(L2 변형 Diff 캐싱 포함), `analyzer.ts`, `coachPatch.ts`, `history.ts`, `pianoRollOps.ts`, `playbackControl.ts`, `basics.ts`, `wav.ts`(심리스 루프 접기·꼬리 정리·피크 제한·16비트 WAV 인코딩), `lesson.ts`(실전 미션·장르 실습 공용 규칙 평가, 귀 훈련 정답 수는 `LessonEvalContext` 로 받음), `midi.ts`(콘덕터 트랙·트랙명·섹션 마커가 있는 6트랙 Format 1)).
 - `src/app/`: 브라우저 상태·저장소·단축키·튜터 제어 모듈(`storage.ts`(웹 Blob 다운로드 + Capacitor Filesystem/Share 네이티브 내보내기 분기), `shortcuts.ts`, `coachController.ts`).
 - `src/ai/`: 브라우저 `fetch` 기반 Gemini REST API 어댑터 및 로컬 설정 저장(`geminiCoach.ts`).

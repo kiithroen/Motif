@@ -388,16 +388,19 @@ export function sanitizeSongProject(input: unknown): SanitizeProjectResult {
     return out;
   };
 
+  const trackBounds = PRESETS.pianoRoll.trackBounds;
+  const fillMinStep = Math.min(...PRESETS.drums.fill.steps);
+  const fillMaxStep = Math.max(...PRESETS.drums.fill.steps);
   const rawMelody = Array.isArray(input.bakedMelody) ? input.bakedMelody : [];
   const sanitizedNotes = sanitizeNoteList(rawMelody, libCfg.midiMin, libCfg.midiMax, 'note');
   const sanitizedBass = Array.isArray(input.bakedBass)
-    ? sanitizeNoteList(input.bakedBass, 24, 72, 'bass')
+    ? sanitizeNoteList(input.bakedBass, trackBounds.bass.minMidi, trackBounds.bass.maxMidi, 'bass')
     : undefined;
   const sanitizedChords = Array.isArray(input.bakedChords)
-    ? sanitizeNoteList(input.bakedChords, 36, 96, 'chord')
+    ? sanitizeNoteList(input.bakedChords, trackBounds.chords.minMidi, trackBounds.chords.maxMidi, 'chord')
     : undefined;
   const sanitizedPad = Array.isArray(input.bakedPad)
-    ? sanitizeNoteList(input.bakedPad, 48, 96, 'pad')
+    ? sanitizeNoteList(input.bakedPad, trackBounds.pad.minMidi, trackBounds.pad.maxMidi, 'pad')
     : undefined;
 
   let customDrums: DrumStepPattern | undefined;
@@ -423,7 +426,7 @@ export function sanitizeSongProject(input: unknown): SanitizeProjectResult {
               typeof f.step === 'number' &&
               Number.isFinite(f.step)
           )
-          .map((f) => ({ kind: f.kind, step: clampNumber(Math.round(f.step), 12, 15) }))
+          .map((f) => ({ kind: f.kind, step: clampNumber(Math.round(f.step), fillMinStep, fillMaxStep) }))
       : undefined;
     customDrums = {
       kicks: cleanSteps(input.customDrums.kicks),
@@ -463,7 +466,7 @@ export function sanitizeSongProject(input: unknown): SanitizeProjectResult {
       ...(sanitizedPad ? { bakedPad: sanitizedPad } : {}),
       ...(customDrums ? { customDrums } : {}),
       ...(typeof input.swing === 'number' && Number.isFinite(input.swing)
-        ? { swing: clampNumber(input.swing, 0, 0.6) }
+        ? { swing: clampNumber(input.swing, 0, PRESETS.playback.effects.maxSwing) }
         : {}),
       ...(typeof input.reverb === 'number' && Number.isFinite(input.reverb)
         ? { reverb: clampNumber(input.reverb, 0, 1) }

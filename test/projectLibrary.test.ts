@@ -120,6 +120,40 @@ describe('projectLibrary slot management and legacy migration', () => {
 });
 
 describe('projectLibrary sanitization and JSON backup', () => {
+  it('clamps effects, accompaniment pitches and drum fill steps to the preset ranges', () => {
+    const base = createDefaultProject();
+    const bounds = PRESETS.pianoRoll.trackBounds;
+    const fillSteps = PRESETS.drums.fill.steps;
+    const res = sanitizeSongProject({
+      ...base,
+      swing: PRESETS.playback.effects.maxSwing + 1,
+      bakedBass: [{ id: 'b', midi: bounds.bass.maxMidi + 12, step: 0, duration: 2, velocity: 0.8 }],
+      bakedChords: [{ id: 'c', midi: bounds.chords.minMidi - 12, step: 0, duration: 2, velocity: 0.8 }],
+      bakedPad: [{ id: 'p', midi: bounds.pad.maxMidi + 12, step: 0, duration: 2, velocity: 0.8 }],
+      customDrums: {
+        kicks: [0],
+        snares: [],
+        hats: [],
+        claps: [],
+        fillEnabled: true,
+        fillSteps: [
+          { kind: 'snare', step: Math.min(...fillSteps) - 4 },
+          { kind: 'clap', step: Math.max(...fillSteps) + 4 },
+        ],
+      },
+    });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.project.swing).toBe(PRESETS.playback.effects.maxSwing);
+    expect(res.project.bakedBass?.[0].midi).toBe(bounds.bass.maxMidi);
+    expect(res.project.bakedChords?.[0].midi).toBe(bounds.chords.minMidi);
+    expect(res.project.bakedPad?.[0].midi).toBe(bounds.pad.maxMidi);
+    expect(res.project.customDrums?.fillSteps?.map((f) => f.step)).toEqual([
+      Math.min(...fillSteps),
+      Math.max(...fillSteps),
+    ]);
+  });
+
   it('rejects structurally broken inputs and clamps out-of-range project fields', () => {
     expect(sanitizeSongProject(null).ok).toBe(false);
     expect(sanitizeSongProject({ blocks: {} }).ok).toBe(false);

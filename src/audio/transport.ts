@@ -374,7 +374,7 @@ export function scheduleSongStep(
   if (!settings.mutes.pad && (settings.volumes.pad ?? 0) > 0 && song.pad) {
     for (const p of song.pad) {
       if (p.step === step) {
-        const vel = scaleTrackVelocity(p.velocity * 0.75, settings.volumes.pad ?? 0.65);
+        const vel = scaleTrackVelocity(p.velocity * 0.75, settings.volumes.pad ?? PRESETS.playback.mixer.defaults.pad);
         if (vel > 0) {
           audio.playInstrument?.(
             settings.chiptuneMode ? 'chiptune_pulse25' : 'pad',

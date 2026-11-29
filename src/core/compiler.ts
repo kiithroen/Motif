@@ -439,12 +439,7 @@ export function buildDefaultDrumPattern(grooveId: string): DrumStepPattern {
     hats: [...groove.hats],
     claps: [],
     fillEnabled: false,
-    fillSteps: [
-      { kind: 'snare', step: 12 },
-      { kind: 'snare', step: 13 },
-      { kind: 'snare', step: 14 },
-      { kind: 'clap', step: 15 },
-    ],
+    fillSteps: PRESETS.drums.fill.defaultSteps.map((f) => ({ ...f })),
   };
 }
 
@@ -478,6 +473,9 @@ function compileAccompaniment(
     ? normalizePolyNotes(project.bakedPad!, totalSteps)
     : [];
   const drums: DrumEvent[] = [];
+  const drumVel = PRESETS.drums.velocity;
+  const fillCfg = PRESETS.drums.fill;
+  const fillStart = Math.min(...fillCfg.steps);
 
   for (let bar = 0; bar < project.bars; bar++) {
     const firstRc = resolvedChords[bar];
@@ -556,30 +554,29 @@ function compileAccompaniment(
       fillEnabled: false,
       fillSteps: [],
     };
-    const applyFillHere = Boolean(drumSrc.fillEnabled && bar % 4 === 3 && (drumSrc.fillSteps?.length ?? 0) > 0);
+    const applyFillHere = Boolean(
+      drumSrc.fillEnabled && bar % fillCfg.everyBars === fillCfg.everyBars - 1 && (drumSrc.fillSteps?.length ?? 0) > 0
+    );
+    const keepBase = (step: number): boolean => !(applyFillHere && step >= fillStart);
 
     for (const k of drumSrc.kicks) {
-      if (applyFillHere && k >= 12) continue;
-      drums.push({ kind: 'kick', step: barStep + k, velocity: 0.85 });
+      if (keepBase(k)) drums.push({ kind: 'kick', step: barStep + k, velocity: drumVel.kick });
     }
     for (const s of drumSrc.snares) {
-      if (applyFillHere && s >= 12) continue;
-      drums.push({ kind: 'snare', step: barStep + s, velocity: 0.78 });
+      if (keepBase(s)) drums.push({ kind: 'snare', step: barStep + s, velocity: drumVel.snare });
     }
     for (const h of drumSrc.hats) {
-      if (applyFillHere && h >= 12) continue;
-      drums.push({ kind: 'hat', step: barStep + h, velocity: h % 4 === 0 ? 0.55 : 0.38 });
+      if (keepBase(h)) drums.push({ kind: 'hat', step: barStep + h, velocity: h % 4 === 0 ? drumVel.hatAccent : drumVel.hat });
     }
     for (const c of drumSrc.claps) {
-      if (applyFillHere && c >= 12) continue;
-      drums.push({ kind: 'clap', step: barStep + c, velocity: 0.74 });
+      if (keepBase(c)) drums.push({ kind: 'clap', step: barStep + c, velocity: drumVel.clap });
     }
     if (applyFillHere && drumSrc.fillSteps) {
       for (const f of drumSrc.fillSteps) {
         drums.push({
           kind: f.kind,
           step: barStep + f.step,
-          velocity: f.kind === 'clap' ? 0.8 : 0.82,
+          velocity: f.kind === 'clap' ? drumVel.fillClap : drumVel.fill,
         });
       }
     }

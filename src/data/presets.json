@@ -336,6 +336,27 @@
       "beatVelocity": 0.45
     }
   },
+  "drums": {
+    "velocity": {
+      "kick": 0.85,
+      "snare": 0.78,
+      "hatAccent": 0.55,
+      "hat": 0.38,
+      "clap": 0.74,
+      "fill": 0.82,
+      "fillClap": 0.8
+    },
+    "fill": {
+      "everyBars": 4,
+      "steps": [12, 13, 14, 15],
+      "defaultSteps": [
+        { "kind": "snare", "step": 12 },
+        { "kind": "snare", "step": 13 },
+        { "kind": "snare", "step": 14 },
+        { "kind": "clap", "step": 15 }
+      ]
+    }
+  },
   "library": {
     "schemaVersion": 1,
     "maxSlots": 20,
@@ -352,6 +373,11 @@
   "pianoRoll": {
     "minMidi": 60,
     "maxMidi": 84,
+    "trackBounds": {
+      "chords": { "minMidi": 36, "maxMidi": 84 },
+      "bass": { "minMidi": 24, "maxMidi": 60 },
+      "pad": { "minMidi": 48, "maxMidi": 84 }
+    },
     "baseStepWidth": 20,
     "baseRowHeight": 20,
     "mouseDragThresholdPx": 4,
