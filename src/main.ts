@@ -10,6 +10,7 @@ import {
   type ProgressStore,
   downloadMidi,
   downloadTextFile,
+  downloadWav,
   loadInitialChordView,
   loadInitialLibrary,
   loadInitialMode,
@@ -22,6 +23,7 @@ import {
   saveTrackVolumes,
 } from './app/storage';
 import { MotifAudioEngine, type SampleLoadStatus } from './audio/instruments';
+import { renderSongToWav } from './audio/offlineRender';
 import { MotifTransport, type TrackMuteState } from './audio/transport';
 import { analyzeSong } from './core/analyzer';
 import {
@@ -189,6 +191,7 @@ function init(): void {
   let metronome: MetronomeState = createDefaultMetronomeState();
   let mixerOpen = false;
   let mobileToolsOpen = false;
+  let wavRendering: 'plain' | 'loop' | null = null;
   let loopRange: LoopBarRange | null = null;
 
   const audio = new MotifAudioEngine();
@@ -841,6 +844,8 @@ function init(): void {
           <button class="btn btn-chip${metronome.enabled ? ' active' : ''}" id="btn-metronome" type="button" title="드럼 음소거 시 자동으로 켜지며 수동으로도 전환할 수 있다">${metronomeLabel}</button>
           <button class="btn" id="btn-seed" type="button" title="랜덤 초안 다시 뽑기">랜덤 초안</button>
           <button class="btn" id="btn-midi" type="button">MIDI 저장</button>
+          <button class="btn" id="btn-wav" type="button" title="지금 곡을 한 번 재생한 오디오로 렌더링해 끝 잔향까지 담아 저장한다"${wavRendering ? ' disabled' : ''}>${wavRendering === 'plain' ? 'WAV 렌더링 중...' : 'WAV 저장'}</button>
+          <button class="btn" id="btn-wav-loop" type="button" title="끝마디 잔향을 첫 마디에 겹쳐 게임 엔진에서 무한 반복해도 이음매가 없는 루프 WAV로 저장한다"${wavRendering ? ' disabled' : ''}>${wavRendering === 'loop' ? 'WAV 렌더링 중...' : '루프 WAV 저장'}</button>
         </div>
       </div>
       ${mixerPanelHtml}
@@ -1040,6 +1045,40 @@ function init(): void {
     topbarEl.querySelector('#btn-midi')?.addEventListener('click', () => {
       void downloadMidi(compiled, project, chordView).catch(() => undefined);
     });
+    topbarEl.querySelector('#btn-wav')?.addEventListener('click', () => {
+      void exportWav(false);
+    });
+    topbarEl.querySelector('#btn-wav-loop')?.addEventListener('click', () => {
+      void exportWav(true);
+    });
+  }
+
+  async function exportWav(seamlessLoop: boolean): Promise<void> {
+    if (wavRendering) return;
+    wavRendering = seamlessLoop ? 'loop' : 'plain';
+    renderTopControls();
+    const source = cloneProject(project);
+    try {
+      const bytes = await renderSongToWav({
+        song: compiled,
+        bpm: source.bpm,
+        melodyInstrument: source.melodyInstrument,
+        chordInstrument: chordView,
+        mutes: { ...mutes },
+        volumes: { ...volumes },
+        swing: source.swing ?? PRESETS.playback.effects.defaultSwing,
+        reverb: source.reverb ?? PRESETS.playback.effects.defaultReverb,
+        tone: source.tone ?? PRESETS.playback.effects.defaultTone,
+        chiptuneMode: Boolean(source.chiptuneMode),
+        seamlessLoop,
+      });
+      await downloadWav(bytes, source, seamlessLoop);
+    } catch {
+      window.alert('WAV 렌더링에 실패했다. 잠시 후 다시 시도해 보자.');
+    } finally {
+      wavRendering = null;
+      renderTopControls();
+    }
   }
 
   function auditionPitch(midi: number): void {

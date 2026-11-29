@@ -16,6 +16,28 @@ import { MotifAudioEngine } from './instruments';
 
 export type { LoopBarRange, TrackMuteState, TrackVolumes };
 
+/** 실시간·오프라인 재생이 함께 쓰는 BPM 허용 범위로 자른다. */
+export function clampTransportBpm(bpm: number): number {
+  return Math.max(45, Math.min(200, bpm));
+}
+
+/** 한 스텝의 음표를 예약할 때 쓰는 오디오 엔진 표면. 실시간·오프라인 엔진이 함께 쓴다. */
+export type StepAudio = Pick<
+  MotifAudioEngine,
+  'playGuitar' | 'playPiano' | 'playBass' | 'playDrum'
+> &
+  Partial<Pick<MotifAudioEngine, 'playInstrument' | 'playChiptuneBass' | 'playChiptuneDrum' | 'playMetronome'>>;
+
+export interface StepScheduleSettings {
+  mutes: TrackMuteState;
+  volumes: TrackVolumes;
+  chordInstrument: ChordInstrument;
+  melodyInstrument: MelodyInstrument;
+  swing: number;
+  chiptuneMode: boolean;
+  metronome: boolean;
+}
+
 export interface TransportCallbacks {
   onStep?: (step: number) => void;
   onStop?: () => void;
@@ -155,7 +177,7 @@ export class MotifTransport {
     volumes?: TrackVolumes
   ): void {
     this.mainSong = compiled;
-    this.bpm = Math.max(45, Math.min(200, bpm));
+    this.bpm = clampTransportBpm(bpm);
     this.melodyInstrument = melodyInstrument;
     this.chordInstrument = chordInstrument;
     this.mutes = { ...mutes };
@@ -237,7 +259,7 @@ export class MotifTransport {
   ): void {
     this.stop();
     this.previewSong = song;
-    this.bpm = Math.max(45, Math.min(200, bpm));
+    this.bpm = clampTransportBpm(bpm);
     this.melodyInstrument = melodyInstrument;
     this.chordInstrument = chordInstrument;
     this.mutes = { ...mutes };
@@ -300,105 +322,124 @@ export class MotifTransport {
   }
 
   private scheduleStepEvents(song: CompiledSong, step: number, when: number, stepDur: number): void {
-    const swingOffset = step % 2 === 1 && this.swing > 0 ? this.swing * 0.5 * stepDur : 0;
-    const t = when + swingOffset;
+    scheduleSongStep(this.audio, song, step, when, stepDur, {
+      mutes: this.mutes,
+      volumes: this.volumes,
+      chordInstrument: this.chordInstrument,
+      melodyInstrument: this.melodyInstrument,
+      swing: this.swing,
+      chiptuneMode: this.chiptuneMode,
+      metronome: !this.previewSong && this.metronomeEnabled,
+    });
+  }
+}
 
-    if (!this.mutes.chords && this.volumes.chords > 0) {
-      let chordIdx = 0;
-      for (const c of song.chords) {
-        if (c.step === step) {
-          const baseScale = this.chordInstrument === 'guitar' ? 0.92 : 0.64;
-          const vel = scaleTrackVelocity(c.velocity * baseScale, this.volumes.chords);
-          if (vel > 0) {
-            if (this.chiptuneMode) {
-              this.audio.playInstrument?.(
-                'chiptune_pulse25',
-                c.midi,
-                t + chordIdx * 0.005,
-                c.duration * stepDur,
-                vel * 0.72
-              );
-            } else if (this.chordInstrument === 'guitar') {
-              this.audio.playGuitar(c.midi, t + chordIdx * 0.011, c.duration * stepDur, vel, 0.22);
-            } else {
-              this.audio.playPiano(c.midi, t + chordIdx * 0.006, c.duration * stepDur, vel, 0.2);
-            }
-          }
-          chordIdx++;
-        }
-      }
-    }
+export function scheduleSongStep(
+  audio: StepAudio,
+  song: CompiledSong,
+  step: number,
+  when: number,
+  stepDur: number,
+  settings: StepScheduleSettings
+): void {
+  const swingOffset = step % 2 === 1 && settings.swing > 0 ? settings.swing * 0.5 * stepDur : 0;
+  const t = when + swingOffset;
 
-    if (!this.mutes.pad && (this.volumes.pad ?? 0) > 0 && song.pad) {
-      for (const p of song.pad) {
-        if (p.step === step) {
-          const vel = scaleTrackVelocity(p.velocity * 0.75, this.volumes.pad ?? 0.65);
-          if (vel > 0) {
-            this.audio.playInstrument?.(
-              this.chiptuneMode ? 'chiptune_pulse25' : 'pad',
-              p.midi,
-              t,
-              p.duration * stepDur,
-              vel
+  if (!settings.mutes.chords && settings.volumes.chords > 0) {
+    let chordIdx = 0;
+    for (const c of song.chords) {
+      if (c.step === step) {
+        const baseScale = settings.chordInstrument === 'guitar' ? 0.92 : 0.64;
+        const vel = scaleTrackVelocity(c.velocity * baseScale, settings.volumes.chords);
+        if (vel > 0) {
+          if (settings.chiptuneMode) {
+            audio.playInstrument?.(
+              'chiptune_pulse25',
+              c.midi,
+              t + chordIdx * 0.005,
+              c.duration * stepDur,
+              vel * 0.72
             );
+          } else if (settings.chordInstrument === 'guitar') {
+            audio.playGuitar(c.midi, t + chordIdx * 0.011, c.duration * stepDur, vel, 0.22);
+          } else {
+            audio.playPiano(c.midi, t + chordIdx * 0.006, c.duration * stepDur, vel, 0.2);
+          }
+        }
+        chordIdx++;
+      }
+    }
+  }
+
+  if (!settings.mutes.pad && (settings.volumes.pad ?? 0) > 0 && song.pad) {
+    for (const p of song.pad) {
+      if (p.step === step) {
+        const vel = scaleTrackVelocity(p.velocity * 0.75, settings.volumes.pad ?? 0.65);
+        if (vel > 0) {
+          audio.playInstrument?.(
+            settings.chiptuneMode ? 'chiptune_pulse25' : 'pad',
+            p.midi,
+            t,
+            p.duration * stepDur,
+            vel
+          );
+        }
+      }
+    }
+  }
+
+  if (!settings.mutes.bass && settings.volumes.bass > 0) {
+    for (const b of song.bass) {
+      if (b.step === step) {
+        const vel = scaleTrackVelocity(b.velocity * 0.96, settings.volumes.bass);
+        if (vel > 0) {
+          if (settings.chiptuneMode) {
+            audio.playChiptuneBass?.(b.midi, t, b.duration * stepDur, vel);
+          } else {
+            audio.playBass(b.midi, t, b.duration * stepDur, vel);
           }
         }
       }
     }
+  }
 
-    if (!this.mutes.bass && this.volumes.bass > 0) {
-      for (const b of song.bass) {
-        if (b.step === step) {
-          const vel = scaleTrackVelocity(b.velocity * 0.96, this.volumes.bass);
-          if (vel > 0) {
-            if (this.chiptuneMode) {
-              this.audio.playChiptuneBass?.(b.midi, t, b.duration * stepDur, vel);
-            } else {
-              this.audio.playBass(b.midi, t, b.duration * stepDur, vel);
-            }
+  if (!settings.mutes.drums && settings.volumes.drums > 0) {
+    for (const d of song.drums) {
+      if (d.step === step) {
+        const vel = scaleTrackVelocity(d.velocity * 1.05, settings.volumes.drums);
+        if (vel > 0) {
+          if (settings.chiptuneMode) {
+            audio.playChiptuneDrum?.(d.kind, t, vel);
+          } else {
+            audio.playDrum(d.kind, t, vel);
           }
         }
       }
     }
+  }
 
-    if (!this.mutes.drums && this.volumes.drums > 0) {
-      for (const d of song.drums) {
-        if (d.step === step) {
-          const vel = scaleTrackVelocity(d.velocity * 1.05, this.volumes.drums);
-          if (vel > 0) {
-            if (this.chiptuneMode) {
-              this.audio.playChiptuneDrum?.(d.kind, t, vel);
-            } else {
-              this.audio.playDrum(d.kind, t, vel);
-            }
+  if (!settings.mutes.melody && settings.volumes.melody > 0) {
+    for (const m of song.melody) {
+      if (m.step === step) {
+        const vel = scaleTrackVelocity(m.velocity, settings.volumes.melody);
+        if (vel > 0) {
+          const dur = m.duration * stepDur;
+          if (audio.playInstrument) {
+            audio.playInstrument(settings.melodyInstrument, m.midi, t, dur, vel);
+          } else if (settings.melodyInstrument === 'guitar') {
+            audio.playGuitar(m.midi, t, dur, vel, 0.24);
+          } else {
+            audio.playPiano(m.midi, t, dur, vel, 0.3);
           }
         }
       }
     }
+  }
 
-    if (!this.mutes.melody && this.volumes.melody > 0) {
-      for (const m of song.melody) {
-        if (m.step === step) {
-          const vel = scaleTrackVelocity(m.velocity, this.volumes.melody);
-          if (vel > 0) {
-            const dur = m.duration * stepDur;
-            if (this.audio.playInstrument) {
-              this.audio.playInstrument(this.melodyInstrument, m.midi, t, dur, vel);
-            } else if (this.melodyInstrument === 'guitar') {
-              this.audio.playGuitar(m.midi, t, dur, vel, 0.24);
-            } else {
-              this.audio.playPiano(m.midi, t, dur, vel, 0.3);
-            }
-          }
-        }
-      }
-    }
-
-    if (!this.previewSong && this.metronomeEnabled) {
-      const beat = isMetronomeBeat(step);
-      if (beat.trigger) {
-        this.audio.playMetronome?.(beat.accent, t);
-      }
+  if (settings.metronome) {
+    const beat = isMetronomeBeat(step);
+    if (beat.trigger) {
+      audio.playMetronome?.(beat.accent, t);
     }
   }
 }

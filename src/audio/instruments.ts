@@ -101,6 +101,36 @@ function createDefaultSamplerBundle(ctx: AudioContext, buses: SamplerBuses): Sam
   };
 }
 
+/** 피아노·나일론 기타 외 선율 음색이 쓰는 Soundfont 이름. */
+const SOUNDFONT_NAME_MAP: Partial<Record<MelodyInstrument, string>> = {
+  epiano: 'electric_piano_1',
+  clean_guitar: 'electric_guitar_clean',
+  synth_lead: 'lead_2_sawtooth',
+  pad: 'pad_2_warm',
+  strings: 'string_ensemble_1',
+};
+
+function isOfflineContext(ctx: BaseAudioContext): boolean {
+  return typeof (ctx as Partial<OfflineAudioContext>).startRendering === 'function';
+}
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T | undefined> {
+  if (timeoutMs <= 0) return promise;
+  return new Promise((resolve) => {
+    const timer = globalThis.setTimeout(() => resolve(undefined), timeoutMs);
+    promise.then(
+      (value) => {
+        globalThis.clearTimeout(timer);
+        resolve(value);
+      },
+      () => {
+        globalThis.clearTimeout(timer);
+        resolve(undefined);
+      }
+    );
+  });
+}
+
 type FallbackSourceNode = Pick<AudioScheduledSourceNode, 'stop' | 'onended'>;
 
 interface FallbackGainNode {
@@ -286,10 +316,72 @@ export class MotifAudioEngine {
       });
     }
 
-    if (this.ctx.state === 'suspended') {
+    // 오프라인 컨텍스트는 startRendering 전에 resume 하면 오류가 나므로 건너뛴다.
+    if (this.ctx.state === 'suspended' && !isOfflineContext(this.ctx)) {
       void this.ctx.resume();
     }
     return this.ctx;
+  }
+
+  /**
+   * 기본 샘플러와 지정한 확장 음색의 샘플 로딩을 기다린다. 오프라인 렌더링 전에 호출한다.
+   * 제한 시간이 지나면 준비된 음색만 샘플로, 나머지는 폴백 신스로 렌더링한다.
+   */
+  public async waitForSamples(instruments: MelodyInstrument[], timeoutMs: number): Promise<void> {
+    const ctx = this.ensureContext();
+    const pending: Promise<unknown>[] = [];
+    if (this.samplers) {
+      const keys: VoiceKey[] = ['piano', 'guitar', 'bass', 'drums'];
+      for (const key of keys) {
+        pending.push(Promise.resolve(this.samplers[key].load).catch(() => undefined));
+      }
+    }
+    const coreLoads = Promise.all(pending);
+    await withTimeout(coreLoads, timeoutMs);
+
+    const extraLoads: Promise<unknown>[] = [];
+    for (const instrument of new Set(instruments)) {
+      const sfName = SOUNDFONT_NAME_MAP[instrument];
+      if (!sfName || !this.readyVoices.piano) continue;
+      const entry = this.getOrCreateExtraSampler(ctx, sfName);
+      if (entry && !entry.ready) {
+        extraLoads.push(Promise.resolve(entry.voice.load).catch(() => undefined));
+      }
+    }
+    await withTimeout(Promise.all(extraLoads), timeoutMs);
+  }
+
+  private getOrCreateExtraSampler(
+    ctx: AudioContext,
+    sfName: string
+  ): { voice: SamplerVoice; ready: boolean; loading: boolean } | undefined {
+    const existing = this.extraSamplers.get(sfName);
+    if (existing) return existing;
+    if (!this.pianoBus || typeof window === 'undefined') return undefined;
+    try {
+      const storage = 'caches' in window ? CacheStorage('motif-smplr-v1') : undefined;
+      const voice = Soundfont(ctx, {
+        instrument: sfName,
+        destination: this.pianoBus,
+        storage,
+        volume: 127,
+        extraGain: 4.5,
+      });
+      const entry = { voice: voice as SamplerVoice, ready: false, loading: true };
+      this.extraSamplers.set(sfName, entry);
+      void Promise.resolve(voice.load)
+        .then(() => {
+          entry.ready = true;
+          entry.loading = false;
+        })
+        .catch(() => {
+          entry.loading = false;
+        });
+      return entry;
+    } catch {
+      // Soundfont 초기화 실패 시 폴백 신스로 재생한다.
+      return undefined;
+    }
   }
 
   private initSamplers(ctx: AudioContext, buses: SamplerBuses): void {
@@ -821,42 +913,9 @@ export class MotifAudioEngine {
       return;
     }
 
-    const sfNameMap: Record<string, string> = {
-      epiano: 'electric_piano_1',
-      clean_guitar: 'electric_guitar_clean',
-      synth_lead: 'lead_2_sawtooth',
-      pad: 'pad_2_warm',
-      strings: 'string_ensemble_1',
-    };
-    const sfName = sfNameMap[instrument];
+    const sfName = SOUNDFONT_NAME_MAP[instrument];
     if (sfName && this.pianoBus && typeof window !== 'undefined' && this.readyVoices.piano) {
-      let entry = this.extraSamplers.get(sfName);
-      if (!entry) {
-        try {
-          const storage = 'caches' in window ? CacheStorage('motif-smplr-v1') : undefined;
-          const voice = Soundfont(ctx, {
-            instrument: sfName,
-            destination: this.pianoBus,
-            storage,
-            volume: 127,
-            extraGain: 4.5,
-          });
-          entry = { voice, ready: false, loading: true };
-          this.extraSamplers.set(sfName, entry);
-          void Promise.resolve(voice.load)
-            .then(() => {
-              if (entry) {
-                entry.ready = true;
-                entry.loading = false;
-              }
-            })
-            .catch(() => {
-              if (entry) entry.loading = false;
-            });
-        } catch {
-          // Soundfont 초기화 실패 시 아래 폴백 신스로 재생한다.
-        }
-      }
+      const entry = this.getOrCreateExtraSampler(ctx, sfName);
       if (entry?.ready) {
         try {
           entry.voice.start({

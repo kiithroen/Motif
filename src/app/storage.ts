@@ -223,6 +223,31 @@ export async function downloadTextFile(
   triggerBlobDownload(filename, new Blob([content], { type: mime }));
 }
 
+/** 바이너리 파일을 웹에서는 다운로드, 네이티브에서는 공유 시트로 내보낸다. */
+export async function downloadBinaryFile(
+  filename: string,
+  bytes: Uint8Array,
+  mime: string,
+  exporter: NativeFileExporter = defaultNativeExporter
+): Promise<void> {
+  if (exporter.isNative()) {
+    await exporter.shareFile({
+      filename,
+      base64Data: uint8ArrayToBase64(bytes),
+      title: filename,
+      mime,
+    });
+    return;
+  }
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  triggerBlobDownload(filename, new Blob([copy.buffer], { type: mime }));
+}
+
+export function buildExportFilename(project: SongProject, ext: string, suffix = ''): string {
+  return `motif_${NOTE_NAMES_SHARP[project.keyRoot]}_${project.mode}${suffix}.${ext}`;
+}
+
 export async function downloadMidi(
   compiled: CompiledSong,
   project: SongProject,
@@ -230,17 +255,15 @@ export async function downloadMidi(
   exporter: NativeFileExporter = defaultNativeExporter
 ): Promise<void> {
   const bytes = exportToMidi(compiled, project, chordView);
-  const filename = `motif_${NOTE_NAMES_SHARP[project.keyRoot]}_${project.mode}.mid`;
-  if (exporter.isNative()) {
-    await exporter.shareFile({
-      filename,
-      base64Data: uint8ArrayToBase64(bytes),
-      title: filename,
-      mime: 'audio/midi',
-    });
-    return;
-  }
-  const copy = new Uint8Array(bytes.byteLength);
-  copy.set(bytes);
-  triggerBlobDownload(filename, new Blob([copy.buffer], { type: 'audio/midi' }));
+  await downloadBinaryFile(buildExportFilename(project, 'mid'), bytes, 'audio/midi', exporter);
+}
+
+export async function downloadWav(
+  bytes: Uint8Array,
+  project: SongProject,
+  seamlessLoop: boolean,
+  exporter: NativeFileExporter = defaultNativeExporter
+): Promise<void> {
+  const filename = buildExportFilename(project, 'wav', seamlessLoop ? '_loop' : '');
+  await downloadBinaryFile(filename, bytes, 'audio/wav', exporter);
 }

@@ -319,6 +319,13 @@
       "defaultReverb": 0.22,
       "defaultTone": 0
     },
+    "render": {
+      "sampleRate": 44100,
+      "tailSec": 2.5,
+      "peakCeiling": 0.97,
+      "silenceThreshold": 0.0005,
+      "sampleWaitTimeoutMs": 20000
+    },
     "metronome": {
       "defaultEnabled": false,
       "autoWhenDrumsMuted": true,

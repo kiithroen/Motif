@@ -10,6 +10,7 @@ import {
   STORAGE_KEY,
   downloadMidi,
   downloadTextFile,
+  downloadWav,
   loadInitialChordView,
   loadInitialLibrary,
   loadInitialMode,
@@ -158,6 +159,25 @@ describe('app storage helpers', () => {
     } finally {
       URL.createObjectURL = origCreateObjectURL;
       URL.revokeObjectURL = origRevokeObjectURL;
+    }
+  });
+
+  it('routes WAV exports through the native share sheet with a loop-aware filename', async () => {
+    const shareFile = vi.fn<NativeFileExporter['shareFile']>(async () => undefined);
+    const exporter: NativeFileExporter = { isNative: () => true, shareFile };
+    const project = createDefaultProject();
+    project.keyRoot = 9;
+    project.mode = 'minor';
+    const bytes = new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3]);
+
+    await downloadWav(bytes, project, true, exporter);
+    await downloadWav(bytes, project, false, exporter);
+
+    expect(shareFile.mock.calls[0][0].filename).toBe('motif_A_minor_loop.wav');
+    expect(shareFile.mock.calls[1][0].filename).toBe('motif_A_minor.wav');
+    for (const [call] of shareFile.mock.calls) {
+      expect(call.mime).toBe('audio/wav');
+      expect(Array.from(Uint8Array.from(atob(call.base64Data), (c) => c.charCodeAt(0)))).toEqual(Array.from(bytes));
     }
   });
 });

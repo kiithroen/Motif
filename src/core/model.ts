@@ -183,6 +183,13 @@ export interface PlaybackPresets {
     defaultReverb: number;
     defaultTone: number;
   };
+  render: {
+    sampleRate: number;
+    tailSec: number;
+    peakCeiling: number;
+    silenceThreshold: number;
+    sampleWaitTimeoutMs: number;
+  };
 }
 
 export interface LibraryPresets {
