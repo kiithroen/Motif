@@ -424,6 +424,13 @@ export function computeFirstClashScrollLeft(
   return Math.max(0, Math.min(maxScroll, Math.round(noteLeft - clientWidth * 0.25)));
 }
 
+/** 단계 탭 아래에 보이는 쉬운 말 설명. 강의 문구가 L1·L2·L3 이름을 그대로 쓰므로 탭 이름은 유지하고 뜻만 풀어 준다. */
+const LAYER_GUIDE_KO: Record<SongProject['activeLayer'], string> = {
+  L1: '1단계 · 곡의 재료를 고른다. 코드 진행(분위기), 리듬(반주 스타일), 멜로디 흐름을 하나씩 눌러 보며 마음에 드는 조합을 찾자.',
+  L2: '2단계 · 고른 재료를 다듬는다. 변형을 켜고 끄며 "적용 전/후"를 비교해 듣고, 마디별 코드도 바꿔 보자.',
+  L3: '3단계 · 음표를 하나하나 직접 고친다. 음표를 끌어 음높이·위치를 바꾸고, 빈 칸을 눌러 새 음표를 넣자.',
+};
+
 export function renderLayerEditor(
   container: HTMLElement,
   project: SongProject,
@@ -447,13 +454,14 @@ export function renderLayerEditor(
       <div class="controls-row">
         ${
           layer === 'L1'
-            ? `<button class="btn btn-primary" id="btn-unpack" type="button">블록을 L2 변형 체인으로 펼치기 →</button>`
+            ? `<button class="btn btn-primary" id="btn-unpack" type="button">다음: L2에서 다듬기 →</button>`
             : layer === 'L2'
-              ? `<button class="btn btn-primary" id="btn-bake" type="button">${hasBakedMelody ? 'L3 피아노롤로 돌아가기 (편집 유지) →' : '음표로 L3 피아노롤에 굽기 →'}</button>`
-              : `<button class="btn" id="btn-unbake" type="button">L2 체인 결과로 초기화</button>`
+              ? `<button class="btn btn-primary" id="btn-bake" type="button">${hasBakedMelody ? 'L3로 돌아가기 (고친 음표 유지) →' : '다음: L3에서 음표 직접 고치기 →'}</button>`
+              : `<button class="btn" id="btn-unbake" type="button" title="L3에서 고친 음표를 지우고 L2 변형 결과로 되돌린다">L2 결과로 되돌리기</button>`
         }
       </div>
     </div>
+    <p class="ladder-guide">${LAYER_GUIDE_KO[layer]}</p>
   `;
 
   const miniPrHtml =
@@ -579,7 +587,8 @@ function renderL1Body(project: SongProject): string {
       (p) => `
       <button class="choice-card${project.blocks.progressionId === p.id ? ' selected' : ''}" data-prog="${p.id}" type="button">
         <div class="choice-card-title">${p.nameKo}</div>
-        <div class="choice-card-desc">${p.moodKo}<br/>도수: ${p.degrees.join(' - ')}</div>
+        <div class="choice-card-desc">${p.moodKo}</div>
+        <div class="choice-card-meta" title="도수: 조의 몇 번째 음 위에 쌓은 코드인지 나타내는 로마 숫자. 조를 바꿔도 진행의 느낌은 같다.">도수 ${p.degrees.join(' · ')}</div>
       </button>`
     )
     .join('');

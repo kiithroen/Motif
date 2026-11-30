@@ -120,7 +120,7 @@ export function renderGuitarStrip(
           <div class="chord-meta">
             <span class="chord-bar">${idx + 1}마디</span>
             <span class="chord-symbol">${ch.symbol}</span>
-            <span class="chord-degree-badge">${ch.degree}</span>
+            <span class="chord-degree-badge" title="도수: 이 조에서 몇 번째 음 위에 쌓은 코드인지 나타낸다">${ch.degree}</span>
           </div>
           ${buildChordVisualSvg(ch, chordView)}
         </button>

@@ -803,7 +803,7 @@ function init(): void {
           <div class="brand-mark">M</div>
           <div>
             <div class="brand-title">Motif 작곡 스케치북 ${audioBadgeHtml}</div>
-            <div class="brand-sub">L1 블록 → L2 변형 체인 → L3 음표로 배우는 4/8/16마디 작곡</div>
+            <div class="brand-sub">재료 고르기(L1) → 다듬기(L2) → 음표 고치기(L3)로 4/8/16마디 곡 만들기</div>
           </div>
         </div>
       ${topbarRightHtml}
