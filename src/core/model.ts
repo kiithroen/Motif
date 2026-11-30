@@ -28,7 +28,11 @@ export type ModifierId =
   | 'syncopation'
   | 'passing_tones'
   | 'octave_lift'
-  | 'cadence_resolve';
+  | 'cadence_resolve'
+  | 'dominant_pull'
+  | 'sequence_step'
+  | 'neighbor_tones'
+  | 'breath_rests';
 
 export interface ModifierState {
   id: ModifierId;
@@ -119,6 +123,8 @@ export interface ProgressionPreset {
   nameKo: string;
   moodKo: string;
   degrees: DegreeSymbol[];
+  /** true 면 고급 템플릿 보기를 켰을 때만 목록에 보인다. */
+  advanced?: boolean;
 }
 
 export interface StrumPattern {
@@ -139,6 +145,7 @@ export interface GroovePreset {
   bassSteps: number[];
   chordStrums: StrumPattern[];
   pianoPattern?: StrumPattern[];
+  advanced?: boolean;
 }
 
 export interface ContourPreset {
@@ -146,6 +153,7 @@ export interface ContourPreset {
   nameKo: string;
   descKo: string;
   points: number[];
+  advanced?: boolean;
 }
 
 export interface ModifierMeta {
@@ -154,6 +162,7 @@ export interface ModifierMeta {
   descKo: string;
   defaultEnabled: boolean;
   defaultAmount: number;
+  advanced?: boolean;
 }
 
 export interface NoteDurationOption {

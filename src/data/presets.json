@@ -43,6 +43,62 @@
       "nameKo": "파헬벨 캐논 8마디",
       "moodKo": "고전적인 순차 하행 진행 (C-G-Am-Em-F-C-F-G)",
       "degrees": ["I", "V", "vi", "iii", "IV", "I", "IV", "V"]
+    },
+    {
+      "id": "doo_wop_1645",
+      "nameKo": "50년대 두왑 (C-Am-F-G)",
+      "moodKo": "올디스 팝·발라드의 따뜻한 순환 (도-라-파-솔)",
+      "degrees": ["I", "vi", "IV", "V"],
+      "advanced": true
+    },
+    {
+      "id": "jazz_turnaround_1625",
+      "nameKo": "재즈 턴어라운드 (C-Am-Dm-G7)",
+      "moodKo": "ii-V 로 으뜸화음에 끌려 돌아오는 세련된 순환",
+      "degrees": ["I", "vi", "ii", "V7"],
+      "advanced": true
+    },
+    {
+      "id": "rock_1454",
+      "nameKo": "록·컨트리 기본 (C-F-G-F)",
+      "moodKo": "주요 3화음만 오가는 단단하고 시원한 진행",
+      "degrees": ["I", "IV", "V", "IV"],
+      "advanced": true
+    },
+    {
+      "id": "minor_plagal_14iv1",
+      "nameKo": "마이너 서브도미넌트 (C-F-Fm-C)",
+      "moodKo": "IV 를 iv 로 어둡게 바꿔 먹먹하게 착지하는 진행",
+      "degrees": ["I", "IV", "iv", "I"],
+      "advanced": true
+    },
+    {
+      "id": "descending_4321",
+      "nameKo": "하행 계단 (F-Em-Dm-C)",
+      "moodKo": "베이스가 한 계단씩 내려와 편안하게 마무리한다",
+      "degrees": ["IV", "iii", "ii", "I"],
+      "advanced": true
+    },
+    {
+      "id": "anthem_6451",
+      "nameKo": "벅찬 엔딩 (Am-F-G-C)",
+      "moodKo": "단조로 시작해 장조로 터지는 응원가 진행",
+      "degrees": ["vi", "IV", "V", "I"],
+      "advanced": true
+    },
+    {
+      "id": "circle_of_fifths_8",
+      "nameKo": "5도권 순환 8마디 (C-F-Bdim-Em-Am-Dm-G-C)",
+      "moodKo": "근음이 4도씩 올라가며 끝없이 이어지는 바로크풍 순환",
+      "degrees": ["I", "IV", "vii°", "iii", "vi", "ii", "V", "I"],
+      "advanced": true
+    },
+    {
+      "id": "k_ballad_8",
+      "nameKo": "K-발라드 8마디 (F-G-Em-Am-Dm-G-C-C)",
+      "moodKo": "4-5-3-6 으로 쌓아 올린 뒤 ii-V-I 로 감정을 정리한다",
+      "degrees": ["IV", "V", "iii", "vi", "ii", "V", "I", "I"],
+      "advanced": true
     }
   ],
   "grooves": [
@@ -213,6 +269,122 @@
         { "step": 12, "duration": 2, "direction": "arp2", "velocity": 0.58 },
         { "step": 14, "duration": 2, "direction": "arp1", "velocity": 0.56 }
       ]
+    },
+    {
+      "id": "funk_16",
+      "nameKo": "펑크 16비트",
+      "moodKo": "짧게 끊는 코드와 튀는 베이스의 16분 그루브",
+      "defaultBpm": 104,
+      "advanced": true,
+      "kicks": [0, 3, 10],
+      "snares": [4, 12],
+      "hats": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+      "bassSteps": [0, 3, 7, 10, 11, 14],
+      "chordStrums": [
+        { "step": 2, "duration": 1, "direction": "down", "velocity": 0.7 },
+        { "step": 3, "duration": 1, "direction": "up", "velocity": 0.5 },
+        { "step": 6, "duration": 1, "direction": "down", "velocity": 0.66 },
+        { "step": 9, "duration": 1, "direction": "up", "velocity": 0.52 },
+        { "step": 10, "duration": 1, "direction": "down", "velocity": 0.68 },
+        { "step": 14, "duration": 1, "direction": "down", "velocity": 0.64 }
+      ],
+      "pianoPattern": [
+        { "step": 2, "duration": 1, "direction": "down", "velocity": 0.7 },
+        { "step": 6, "duration": 1, "direction": "down", "velocity": 0.64 },
+        { "step": 10, "duration": 2, "direction": "down", "velocity": 0.68 },
+        { "step": 14, "duration": 1, "direction": "down", "velocity": 0.6 }
+      ]
+    },
+    {
+      "id": "reggae_offbeat",
+      "nameKo": "레게 오프비트",
+      "moodKo": "엇박에만 코드를 치고 3박에 킥을 떨어뜨리는 여유로운 리듬",
+      "defaultBpm": 82,
+      "advanced": true,
+      "kicks": [8],
+      "snares": [8],
+      "hats": [0, 2, 4, 6, 8, 10, 12, 14],
+      "bassSteps": [0, 3, 8, 11],
+      "chordStrums": [
+        { "step": 2, "duration": 2, "direction": "up", "velocity": 0.62 },
+        { "step": 6, "duration": 2, "direction": "up", "velocity": 0.6 },
+        { "step": 10, "duration": 2, "direction": "up", "velocity": 0.62 },
+        { "step": 14, "duration": 2, "direction": "up", "velocity": 0.58 }
+      ],
+      "pianoPattern": [
+        { "step": 2, "duration": 2, "direction": "down", "velocity": 0.64 },
+        { "step": 6, "duration": 2, "direction": "down", "velocity": 0.6 },
+        { "step": 10, "duration": 2, "direction": "down", "velocity": 0.64 },
+        { "step": 14, "duration": 2, "direction": "down", "velocity": 0.58 }
+      ]
+    },
+    {
+      "id": "bossa_nova",
+      "nameKo": "보사노바",
+      "moodKo": "근음-5음 베이스 위로 엇갈려 치는 브라질풍 반주",
+      "defaultBpm": 126,
+      "advanced": true,
+      "kicks": [0, 6, 8, 14],
+      "snares": [3, 6, 10, 13],
+      "hats": [0, 2, 4, 6, 8, 10, 12, 14],
+      "bassSteps": [0, 6, 8, 14],
+      "chordStrums": [
+        { "step": 0, "duration": 3, "direction": "down", "velocity": 0.66 },
+        { "step": 3, "duration": 3, "direction": "down", "velocity": 0.56 },
+        { "step": 6, "duration": 4, "direction": "down", "velocity": 0.6 },
+        { "step": 10, "duration": 3, "direction": "down", "velocity": 0.56 },
+        { "step": 13, "duration": 3, "direction": "down", "velocity": 0.58 }
+      ],
+      "pianoPattern": [
+        { "step": 0, "duration": 3, "direction": "down", "velocity": 0.66 },
+        { "step": 3, "duration": 3, "direction": "down", "velocity": 0.56 },
+        { "step": 6, "duration": 4, "direction": "down", "velocity": 0.6 },
+        { "step": 10, "duration": 3, "direction": "down", "velocity": 0.56 },
+        { "step": 13, "duration": 3, "direction": "down", "velocity": 0.58 }
+      ]
+    },
+    {
+      "id": "halftime_ballad",
+      "nameKo": "하프타임 파워 발라드",
+      "moodKo": "3박 스네어로 느긋하게 끌고 가는 웅장한 반주",
+      "defaultBpm": 68,
+      "advanced": true,
+      "kicks": [0, 10],
+      "snares": [8],
+      "hats": [0, 2, 4, 6, 8, 10, 12, 14],
+      "bassSteps": [0, 10],
+      "chordStrums": [
+        { "step": 0, "duration": 8, "direction": "down", "velocity": 0.76 },
+        { "step": 8, "duration": 6, "direction": "down", "velocity": 0.66 },
+        { "step": 14, "duration": 2, "direction": "up", "velocity": 0.54 }
+      ],
+      "pianoPattern": [
+        { "step": 0, "duration": 8, "direction": "down", "velocity": 0.74 },
+        { "step": 8, "duration": 8, "direction": "down", "velocity": 0.64 }
+      ]
+    },
+    {
+      "id": "four_on_floor",
+      "nameKo": "포 온 더 플로어 하우스",
+      "moodKo": "매 박 킥과 엇박 베이스가 몸을 움직이게 하는 댄스 리듬",
+      "defaultBpm": 124,
+      "advanced": true,
+      "kicks": [0, 4, 8, 12],
+      "snares": [4, 12],
+      "hats": [2, 6, 10, 14],
+      "bassSteps": [2, 6, 10, 14],
+      "chordStrums": [
+        { "step": 2, "duration": 2, "direction": "down", "velocity": 0.64 },
+        { "step": 6, "duration": 2, "direction": "down", "velocity": 0.6 },
+        { "step": 10, "duration": 2, "direction": "down", "velocity": 0.64 },
+        { "step": 14, "duration": 2, "direction": "down", "velocity": 0.6 }
+      ],
+      "pianoPattern": [
+        { "step": 2, "duration": 2, "direction": "down", "velocity": 0.64 },
+        { "step": 6, "duration": 2, "direction": "down", "velocity": 0.6 },
+        { "step": 10, "duration": 2, "direction": "down", "velocity": 0.64 },
+        { "step": 14, "duration": 2, "direction": "down", "velocity": 0.6 }
+      ]
     }
   ],
   "contours": [
@@ -239,6 +411,41 @@
       "nameKo": "잔잔한 물결",
       "descKo": "편안한 중음역에서 부드럽게 오르내린다",
       "points": [0.45, 0.65, 0.45, 0.3, 0.55, 0.7, 0.5, 0.35]
+    },
+    {
+      "id": "falling_sigh",
+      "nameKo": "하강 한숨",
+      "descKo": "높은 음에서 시작해 한숨 쉬듯 천천히 내려앉는다",
+      "points": [0.9, 0.8, 0.7, 0.62, 0.5, 0.4, 0.3, 0.2],
+      "advanced": true
+    },
+    {
+      "id": "valley",
+      "nameKo": "계곡형 (V자)",
+      "descKo": "낮게 가라앉았다가 다시 높이 올라와 마무리한다",
+      "points": [0.8, 0.6, 0.4, 0.22, 0.3, 0.5, 0.7, 0.85],
+      "advanced": true
+    },
+    {
+      "id": "zigzag_leap",
+      "nameKo": "지그재그 도약",
+      "descKo": "높낮이를 크게 번갈아 뛰며 점점 위로 올라가 활기를 준다",
+      "points": [0.3, 0.75, 0.35, 0.8, 0.4, 0.85, 0.45, 0.6],
+      "advanced": true
+    },
+    {
+      "id": "plateau",
+      "nameKo": "고원형",
+      "descKo": "빠르게 올라간 뒤 높은 음역을 길게 유지하다 내려온다",
+      "points": [0.3, 0.6, 0.82, 0.85, 0.86, 0.82, 0.55, 0.3],
+      "advanced": true
+    },
+    {
+      "id": "late_peak",
+      "nameKo": "끝에서 터지는 클라이맥스",
+      "descKo": "잔잔하게 아끼다가 마지막 직전에 최고음을 찍고 내려온다",
+      "points": [0.3, 0.35, 0.3, 0.4, 0.45, 0.6, 0.95, 0.5],
+      "advanced": true
     }
   ],
   "modifiers": [
@@ -283,6 +490,38 @@
       "descKo": "마지막 마디 끝음을 곡의 으뜸음(도)이나 3음(미)으로 착지시킨다",
       "defaultEnabled": true,
       "defaultAmount": 0.9
+    },
+    {
+      "id": "dominant_pull",
+      "nameKo": "도미넌트 끌어당김 (V -> V7)",
+      "descKo": "V 코드를 V7 으로 바꾸고, 강도를 높이면 끝 I 코드 앞(또는 마지막 마디) 3~4박에 V7 을 끼워 다음 코드로 강하게 끌어당긴다",
+      "defaultEnabled": false,
+      "defaultAmount": 0.7,
+      "advanced": true
+    },
+    {
+      "id": "sequence_step",
+      "nameKo": "한 계단 위 반복 (Sequence)",
+      "descKo": "앞 마디 음형을 다음 마디에서 스케일 한 계단 위로 옮겨 반복해 흐름에 방향감을 준다",
+      "defaultEnabled": false,
+      "defaultAmount": 0.6,
+      "advanced": true
+    },
+    {
+      "id": "neighbor_tones",
+      "nameKo": "꾸밈음 (Neighbor)",
+      "descKo": "길게 끄는 음 사이에 바로 위 이웃음을 살짝 넣었다가 돌아와 멜로디를 장식한다",
+      "defaultEnabled": false,
+      "defaultAmount": 0.5,
+      "advanced": true
+    },
+    {
+      "id": "breath_rests",
+      "nameKo": "숨 쉬는 쉼표 (Breath)",
+      "descKo": "2마디 프레이즈 끝 마지막 박을 비워 노래하는 사람이 숨 쉴 틈을 만든다",
+      "defaultEnabled": false,
+      "defaultAmount": 0.6,
+      "advanced": true
     }
   ],
   "availableDegrees": ["I", "ii", "iii", "IV", "iv", "V", "V7", "vi", "vii°"],

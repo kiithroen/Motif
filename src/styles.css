@@ -517,6 +517,60 @@ input[type='range'] {
   margin-bottom: 14px;
 }
 
+.template-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-bottom: 8px;
+}
+
+.template-toolbar .section-title {
+  margin: 0;
+}
+
+.advanced-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.advanced-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--purple);
+  color: var(--purple);
+  font-size: 10.5px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.template-scroll {
+  max-height: 260px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-bottom: 14px;
+  padding-right: 4px;
+}
+
+.template-scroll-tall {
+  max-height: 440px;
+}
+
+.template-scroll > .card-grid,
+.template-scroll > .modifier-list {
+  margin-bottom: 0;
+}
+
 .choice-card {
   text-align: left;
   background: var(--panel-alt);
@@ -3369,6 +3423,10 @@ input[type='range'] {
   margin-bottom: 8px;
 }
 
+.main-panel .template-scroll {
+  margin-bottom: 8px;
+}
+
 .main-panel .choice-card {
   padding: 6px 8px;
 }
@@ -3439,4 +3497,14 @@ input[type='range'] {
 
 .chord-strip .chord-card svg.chord-svg-guitar {
   height: 58px;
+}
+
+@media (max-width: 600px) {
+  .template-scroll {
+    max-height: 46vh;
+  }
+
+  .template-scroll-tall {
+    max-height: 60vh;
+  }
 }

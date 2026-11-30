@@ -3,6 +3,7 @@ import {
   type CompiledSong,
   buildDefaultDrumPattern,
   duplicateAToBWithVariation,
+  HARMONY_MODIFIER_IDS,
   previewModifierDiff,
   resolveChordAtStep,
 } from '../core/compiler';
@@ -115,6 +116,57 @@ let containerL3TrackMap = new WeakMap<HTMLElement, L3EditTrack>();
 type L2SectionTab = 'all' | 'A' | 'B';
 let containerSectionTabMap = new WeakMap<HTMLElement, L2SectionTab>();
 const containerMiniPrCollapsedMap = new WeakMap<HTMLElement, boolean>();
+const ADVANCED_TEMPLATES_STORAGE_KEY = 'motif_show_advanced_templates_v1';
+let showAdvancedTemplatesCache: boolean | null = null;
+
+function getShowAdvancedTemplates(): boolean {
+  if (showAdvancedTemplatesCache !== null) return showAdvancedTemplatesCache;
+  let value = false;
+  try {
+    value = typeof localStorage !== 'undefined' && localStorage.getItem(ADVANCED_TEMPLATES_STORAGE_KEY) === '1';
+  } catch {
+    // 저장소를 읽을 수 없으면 기본 템플릿만 보인다.
+  }
+  showAdvancedTemplatesCache = value;
+  return value;
+}
+
+function setShowAdvancedTemplates(value: boolean): void {
+  showAdvancedTemplatesCache = value;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(ADVANCED_TEMPLATES_STORAGE_KEY, value ? '1' : '0');
+    }
+  } catch {
+    // 저장 불가 환경은 이번 화면에서만 유지한다.
+  }
+}
+
+/** 고급 템플릿은 보기를 켰거나 지금 고른 항목일 때만 목록에 남긴다. */
+function isTemplateVisible(item: { advanced?: boolean }, showAdvanced: boolean, inUse: boolean): boolean {
+  return showAdvanced || !item.advanced || inUse;
+}
+
+function renderAdvancedToggle(showAdvanced: boolean): string {
+  return `
+    <label class="advanced-toggle">
+      <input type="checkbox" class="chk-advanced-templates"${showAdvanced ? ' checked' : ''} />
+      <span>어드밴스드 템플릿 보기</span>
+    </label>`;
+}
+
+function renderAdvancedBadge(item: { advanced?: boolean }): string {
+  return item.advanced ? '<span class="advanced-badge">고급</span>' : '';
+}
+
+function wireAdvancedToggle(container: HTMLElement, onRerenderView?: () => void): void {
+  container.querySelectorAll<HTMLInputElement>('.chk-advanced-templates').forEach((chk) => {
+    chk.addEventListener('change', () => {
+      setShowAdvancedTemplates(chk.checked);
+      onRerenderView?.();
+    });
+  });
+}
 const activeKeyHandlers = new Map<HTMLElement, (e: KeyboardEvent) => void>();
 const handledKeyEvents = new WeakSet<KeyboardEvent>();
 let sharedClipboard: NoteClipboard | null = null;
@@ -441,6 +493,16 @@ export function renderLayerEditor(
   const layer = project.activeLayer;
   const prevScrollLeft =
     layer === 'L3' ? container.querySelector<HTMLElement>('.pr-grid-scroll')?.scrollLeft ?? 0 : 0;
+  const prevTemplateScroll = new Map<string, number>();
+  container.querySelectorAll<HTMLElement>('.template-scroll[data-template-list]').forEach((el) => {
+    prevTemplateScroll.set(el.dataset.templateList!, el.scrollTop);
+  });
+  const restoreTemplateScroll = (): void => {
+    container.querySelectorAll<HTMLElement>('.template-scroll[data-template-list]').forEach((el) => {
+      const top = prevTemplateScroll.get(el.dataset.templateList!);
+      if (top) el.scrollTop = top;
+    });
+  };
   const hasBakedMelody = project.baked && project.bakedMelody.length > 0;
   const preserveBakedOnChordChange = callbacks.preserveBakedOnChordChange ?? true;
 
@@ -499,9 +561,12 @@ export function renderLayerEditor(
     containerSelectionMap.delete(container);
     detachContainerKeyHandler(container);
     container.innerHTML = tabsHtml + renderL1Body(project) + `<div class="mini-pr-after">${miniPrHtml}</div>`;
+    restoreTemplateScroll();
     wireTabs(container, project, callbacks);
     wireMiniPr();
-    wireL1Events(container, project, callbacks);
+    wireL1Events(container, project, callbacks, () =>
+      renderLayerEditor(container, project, compiled, activeStep, callbacks)
+    );
     return;
   }
 
@@ -515,6 +580,7 @@ export function renderLayerEditor(
       tabsHtml +
       miniPrHtml +
       renderL2Body(project, compiled, preserveBakedOnChordChange, chordView, sectionTab, callbacks.loopRange);
+    restoreTemplateScroll();
     wireTabs(container, project, callbacks);
     wireMiniPr();
     wireL2Events(container, project, callbacks, preserveBakedOnChordChange, () =>
@@ -582,11 +648,13 @@ function wireTabs(container: HTMLElement, project: SongProject, callbacks: Layer
 }
 
 function renderL1Body(project: SongProject): string {
+  const showAdvanced = getShowAdvancedTemplates();
   const progs = PRESETS.progressions
+    .filter((p) => isTemplateVisible(p, showAdvanced, project.blocks.progressionId === p.id))
     .map(
       (p) => `
       <button class="choice-card${project.blocks.progressionId === p.id ? ' selected' : ''}" data-prog="${p.id}" type="button">
-        <div class="choice-card-title">${p.nameKo}</div>
+        <div class="choice-card-title">${p.nameKo}${renderAdvancedBadge(p)}</div>
         <div class="choice-card-desc">${p.moodKo}</div>
         <div class="choice-card-meta" title="도수: 조의 몇 번째 음 위에 쌓은 코드인지 나타내는 로마 숫자. 조를 바꿔도 진행의 느낌은 같다.">도수 ${p.degrees.join(' · ')}</div>
       </button>`
@@ -594,32 +662,35 @@ function renderL1Body(project: SongProject): string {
     .join('');
 
   const grooves = PRESETS.grooves
+    .filter((g) => isTemplateVisible(g, showAdvanced, project.blocks.grooveId === g.id))
     .map(
       (g) => `
       <button class="choice-card${project.blocks.grooveId === g.id ? ' selected' : ''}" data-groove="${g.id}" type="button">
-        <div class="choice-card-title">${g.nameKo}</div>
+        <div class="choice-card-title">${g.nameKo}${renderAdvancedBadge(g)}</div>
         <div class="choice-card-desc">${g.moodKo} (${g.defaultBpm} BPM)</div>
       </button>`
     )
     .join('');
 
   const contours = PRESETS.contours
+    .filter((c) => isTemplateVisible(c, showAdvanced, project.blocks.contourId === c.id))
     .map(
       (c) => `
       <button class="choice-card${project.blocks.contourId === c.id ? ' selected' : ''}" data-contour="${c.id}" type="button">
-        <div class="choice-card-title">${c.nameKo}</div>
+        <div class="choice-card-title">${c.nameKo}${renderAdvancedBadge(c)}</div>
         <div class="choice-card-desc">${c.descKo}</div>
       </button>`
     )
     .join('');
 
   return `
+    <div class="template-toolbar">${renderAdvancedToggle(showAdvanced)}</div>
     <p class="section-title">1. 코드 진행 블록 (곡의 감정과 뼈대)</p>
-    <div class="card-grid">${progs}</div>
+    <div class="template-scroll" data-template-list="progressions"><div class="card-grid">${progs}</div></div>
     <p class="section-title">2. 리듬 그루브 블록 (드럼 · 베이스 · 기타 스트럼)</p>
-    <div class="card-grid">${grooves}</div>
+    <div class="template-scroll" data-template-list="grooves"><div class="card-grid">${grooves}</div></div>
     <p class="section-title">3. 멜로디 윤곽 블록 (음의 높낮이 흐름)</p>
-    <div class="card-grid">${contours}</div>
+    <div class="template-scroll" data-template-list="contours"><div class="card-grid">${contours}</div></div>
     <div class="sliders-row">
       <div class="slider-box">
         <div class="slider-label"><span>반주 세기 (강약)</span><span id="energy-val">${Math.round(project.blocks.energy * 100)}%</span></div>
@@ -633,7 +704,13 @@ function renderL1Body(project: SongProject): string {
   `;
 }
 
-function wireL1Events(container: HTMLElement, project: SongProject, callbacks: LayerCallbacks): void {
+function wireL1Events(
+  container: HTMLElement,
+  project: SongProject,
+  callbacks: LayerCallbacks,
+  onRerenderView?: () => void
+): void {
+  wireAdvancedToggle(container, onRerenderView);
   let workingProject = cloneProject(project);
   let energyStart: SongProject | null = null;
   let densityStart: SongProject | null = null;
@@ -849,6 +926,7 @@ function renderL2Body(
     })
     .join('');
 
+  const showAdvanced = getShowAdvancedTemplates();
   const modCards = PRESETS.modifiers
     .map((meta) => {
       const state = project.chain.modifiers.find((m) => m.id === meta.id) ?? {
@@ -856,20 +934,29 @@ function renderL2Body(
         enabled: false,
         amount: 0.7,
       };
+      if (!isTemplateVisible(meta, showAdvanced, state.enabled)) return '';
       const diff = previewModifierDiff(project, meta.id, chordView);
       const changed = diff.changedCount + diff.addedCount + diff.removedCount;
+      const chordChanged = HARMONY_MODIFIER_IDS.has(meta.id)
+        ? diff.after.resolvedChords.filter((rc, i) => {
+            const prev = diff.before.resolvedChords[i];
+            const half = diff.after.resolvedHalfChords[i]?.symbol ?? '';
+            const prevHalf = diff.before.resolvedHalfChords[i]?.symbol ?? '';
+            return rc.symbol !== prev?.symbol || half !== prevHalf;
+          }).length
+        : 0;
       return `
         <div class="mod-card${state.enabled ? ' enabled' : ''}">
           <div class="mod-head">
             <label>
               <input type="checkbox" class="chk-mod" data-mod="${meta.id}"${state.enabled ? ' checked' : ''} />
-              <span>${meta.nameKo}</span>
+              <span>${meta.nameKo}</span>${renderAdvancedBadge(meta)}
             </label>
           </div>
           <div class="choice-card-desc">${meta.descKo}</div>
           <input type="range" class="sl-mod" data-mod="${meta.id}" min="0.1" max="1" step="0.05" value="${state.amount}" />
           <div class="mod-foot">
-            <span>영향: 음표 ${changed}곳</span>
+            <span>영향: 음표 ${changed}곳${HARMONY_MODIFIER_IDS.has(meta.id) ? ` · 코드 ${chordChanged}마디` : ''}</span>
             <div>
               <button class="btn btn-chip" data-prev-off="${meta.id}" type="button">적용 전</button>
               <button class="btn btn-chip" data-prev-on="${meta.id}" type="button">적용 후</button>
@@ -885,8 +972,11 @@ function renderL2Body(
     ${bakedGuardHtml}
     ${sectionBarHtml}
     <div class="l2-chords-editor">${chordSlots}</div>
-    <p class="section-title">멜로디·화성 변형 체인 (켜고 끄며 차이 듣기)</p>
-    <div class="modifier-list">${modCards}</div>
+    <div class="template-toolbar">
+      <p class="section-title">멜로디·화성 변형 체인 (켜고 끄며 차이 듣기)</p>
+      ${renderAdvancedToggle(showAdvanced)}
+    </div>
+    <div class="template-scroll template-scroll-tall" data-template-list="modifiers"><div class="modifier-list">${modCards}</div></div>
   `;
 }
 
@@ -897,6 +987,7 @@ function wireL2Events(
   preserveBakedOnChordChange: boolean,
   onRerenderView?: () => void
 ): void {
+  wireAdvancedToggle(container, onRerenderView);
   let workingProject = cloneProject(project);
   let preserveBaked = preserveBakedOnChordChange;
   const modStartSnapshots = new Map<ModifierId, SongProject>();

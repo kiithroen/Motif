@@ -519,6 +519,69 @@ describe('L3 PianoRoll pointer interactions', () => {
     expect(added).toMatchObject({ midi: 79, duration: 4, origin: 'user' });
   });
 
+  it('shows advanced L1/L2 templates only when the advanced checkbox is on, keeping selected ones visible', () => {
+    const advancedProgs = PRESETS.progressions.filter((p) => p.advanced);
+    const advancedMods = PRESETS.modifiers.filter((m) => m.advanced);
+    expect(advancedProgs.length).toBeGreaterThan(0);
+    expect(advancedMods.length).toBeGreaterThan(0);
+
+    const callbacks = {
+      selectedDuration: 2,
+      onSelectDuration: vi.fn(),
+      onProjectChange: vi.fn(),
+      onAuditionPitch: vi.fn(),
+      onPreviewModifier: vi.fn(),
+    };
+    const l1Proj = createDefaultProject();
+    l1Proj.activeLayer = 'L1';
+    renderLayerEditor(container, l1Proj, compileSong(l1Proj), -1, callbacks);
+
+    const setAdvanced = (on: boolean) => {
+      const chk = container.querySelector<HTMLInputElement>('.chk-advanced-templates')!;
+      if (chk.checked !== on) {
+        chk.checked = on;
+        chk.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    };
+    const shownProgIds = () =>
+      Array.from(container.querySelectorAll<HTMLElement>('[data-prog]')).map((el) => el.dataset.prog);
+
+    setAdvanced(false);
+    expect(shownProgIds()).toEqual(PRESETS.progressions.filter((p) => !p.advanced).map((p) => p.id));
+    expect(container.querySelectorAll('.template-scroll[data-template-list]').length).toBe(3);
+
+    setAdvanced(true);
+    expect(shownProgIds()).toEqual(PRESETS.progressions.map((p) => p.id));
+    expect(container.querySelectorAll('[data-groove]').length).toBe(PRESETS.grooves.length);
+    expect(container.querySelectorAll('[data-contour]').length).toBe(PRESETS.contours.length);
+    expect(container.querySelectorAll('.advanced-badge').length).toBeGreaterThan(0);
+
+    // 고른 고급 진행은 보기를 꺼도 남는다.
+    const selectedProj = createDefaultProject();
+    selectedProj.activeLayer = 'L1';
+    selectedProj.blocks.progressionId = advancedProgs[0].id;
+    renderLayerEditor(container, selectedProj, compileSong(selectedProj), -1, callbacks);
+    setAdvanced(false);
+    expect(shownProgIds()).toContain(advancedProgs[0].id);
+    expect(shownProgIds()).not.toContain(advancedProgs[advancedProgs.length - 1].id);
+
+    // L2 변형 카드도 같은 설정을 따르고, 켜 둔 고급 변형은 계속 보인다.
+    const l2Proj = createDefaultProject();
+    l2Proj.activeLayer = 'L2';
+    l2Proj.chain.modifiers = l2Proj.chain.modifiers.map((m) =>
+      m.id === advancedMods[0].id ? { ...m, enabled: true } : m
+    );
+    renderLayerEditor(container, l2Proj, compileSong(l2Proj), -1, callbacks);
+    const shownModIds = () =>
+      Array.from(container.querySelectorAll<HTMLInputElement>('.chk-mod')).map((el) => el.dataset.mod);
+    expect(shownModIds()).toContain(advancedMods[0].id);
+    expect(shownModIds()).not.toContain(advancedMods[advancedMods.length - 1].id);
+    expect(container.querySelector('.template-scroll[data-template-list="modifiers"]')).not.toBeNull();
+    setAdvanced(true);
+    expect(shownModIds()).toEqual(PRESETS.modifiers.map((m) => m.id));
+    setAdvanced(false);
+  });
+
   it('keeps L1 density and L2 modifier slider DOM intact during input drag and commits one history step on change', () => {
     const l1Proj = createDefaultProject();
     l1Proj.activeLayer = 'L1';

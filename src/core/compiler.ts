@@ -168,7 +168,41 @@ function effectiveChordSlots(project: SongProject): ChordSlot[] {
       slots[targetIdx].degree = 'iv';
     }
   }
+
+  const pullMod = project.chain.modifiers.find((m) => m.id === 'dominant_pull');
+  if (pullMod?.enabled && pullMod.amount >= 0.25) {
+    // V 를 V7 으로 바꾼다. 강도가 높으면 끝 I 앞 마디(끝이 I 가 아니면 마지막 마디) 후반 2박에 V7 을 끼운다.
+    for (const slot of slots) {
+      if (slot.degree === 'V') slot.degree = 'V7';
+      if (slot.halfDegree === 'V') slot.halfDegree = 'V7';
+    }
+    if (pullMod.amount >= 0.6 && slots.length >= 2) {
+      const lastIdx = slots.length - 1;
+      const targetIdx = slots[lastIdx].degree === 'I' ? lastIdx - 1 : lastIdx;
+      const target = slots[targetIdx];
+      if (target.degree !== 'V7' && !target.halfDegree) {
+        target.halfDegree = 'V7';
+      }
+    }
+  }
   return slots;
+}
+
+/** 코드 슬롯 자체를 바꾸는 변형. 미리보기에서 반주까지 다시 컴파일해야 한다. */
+export const HARMONY_MODIFIER_IDS: ReadonlySet<ModifierId> = new Set<ModifierId>(['modal_borrow', 'dominant_pull']);
+
+/** 스케일 음 목록에서 midi 와 가장 가까운 음의 인덱스를 찾는다. */
+function nearestScaleIndex(scaleNotes: number[], midi: number): number {
+  let best = 0;
+  let bestDist = Infinity;
+  for (let i = 0; i < scaleNotes.length; i++) {
+    const d = Math.abs(scaleNotes[i] - midi);
+    if (d < bestDist) {
+      best = i;
+      bestDist = d;
+    }
+  }
+  return best;
 }
 
 function sampleContour(points: number[], tNorm: number): number {
@@ -335,6 +369,41 @@ function applyModifierPipeline(
     }
   }
 
+  // 1-1. sequence_step: 2마디 짝(마지막 마디 제외)마다 앞 마디 음형을 스케일 한 계단 위로 옮겨 뒷마디에 반복한다.
+  const sequence = modMap.get('sequence_step');
+  if (sequence?.enabled && sequence.amount > 0.1 && project.bars >= 4) {
+    const scaleNotes = getScaleMidiNotes(project.keyRoot, project.mode, 55, 88);
+    const pairs: number[] = [];
+    for (let b = 0; b + 1 < project.bars - 1; b += 2) pairs.push(b);
+    const applyCount = Math.max(1, Math.round(pairs.length * sequence.amount));
+    const applyTo = pairs.slice(0, applyCount);
+    const targetBars = new Set(applyTo.map((b) => b + 1));
+    const kept = notes.filter((n) => !targetBars.has(Math.floor(n.step / 16)));
+    let sSeq = 0;
+    for (const srcBar of applyTo) {
+      const dstBar = srcBar + 1;
+      const srcNotes = notes.filter((n) => Math.floor(n.step / 16) === srcBar);
+      for (const src of srcNotes) {
+        const idx = nearestScaleIndex(scaleNotes, src.midi);
+        let midi = scaleNotes[Math.min(scaleNotes.length - 1, idx + 1)] ?? src.midi;
+        const localStep = src.step % 16;
+        if (localStep === 0) {
+          midi = nearestChordTone(midi, resolvedChords[dstBar], 60, 84);
+        }
+        if (midi > 84) midi -= 12;
+        kept.push({
+          id: `m_seq_${dstBar}_${sSeq++}`,
+          midi,
+          step: dstBar * 16 + localStep,
+          duration: src.duration,
+          velocity: src.velocity,
+          origin: 'modifier',
+        });
+      }
+    }
+    notes = sortAndTrimOverlaps(kept, totalSteps);
+  }
+
   // 2. syncopation: 강도 비율에 맞춰 일부 8분 정박(step%8===4)을 반 박자(-2스텝) 앞으로 당긴다.
   const sync = modMap.get('syncopation');
   if (sync?.enabled && sync.amount > 0.1) {
@@ -387,6 +456,74 @@ function applyModifierPipeline(
     if (additions.length > 0) {
       notes = sortAndTrimOverlaps([...notes, ...additions], totalSteps);
     }
+  }
+
+  // 3-1. neighbor_tones: 박 위에서 4스텝 이상 끄는 음을 [원래 음 2스텝 - 위 이웃음 1스텝 - 원래 음] 으로 쪼갠다.
+  const neighbor = modMap.get('neighbor_tones');
+  if (neighbor?.enabled && neighbor.amount > 0.1) {
+    const scaleNotes = getScaleMidiNotes(project.keyRoot, project.mode, 55, 88);
+    const stride = neighbor.amount >= 0.7 ? 1 : neighbor.amount >= 0.4 ? 2 : 3;
+    const out: NoteEvent[] = [];
+    let eligible = 0;
+    let nSeq = 0;
+    for (const n of notes) {
+      const isCandidate = n.duration >= 4 && n.step % 4 === 0;
+      if (!isCandidate || eligible++ % stride !== 0) {
+        out.push(n);
+        continue;
+      }
+      const upper = scaleNotes.find((m) => m > n.midi);
+      if (upper === undefined || upper > 84) {
+        out.push(n);
+        continue;
+      }
+      out.push({ ...n, duration: 2 });
+      out.push({
+        id: `m_nb_${nSeq++}`,
+        midi: upper,
+        step: n.step + 2,
+        duration: 1,
+        velocity: Math.max(0.4, n.velocity - 0.15),
+        origin: 'modifier',
+      });
+      out.push({
+        id: `m_nb_${nSeq++}`,
+        midi: n.midi,
+        step: n.step + 3,
+        duration: n.duration - 3,
+        velocity: Math.max(0.4, n.velocity - 0.08),
+        origin: 'modifier',
+      });
+    }
+    notes = sortAndTrimOverlaps(out, totalSteps);
+  }
+
+  // 3-2. breath_rests: 2마디 프레이즈 끝(홀수 인덱스 마디, 마지막 마디 제외)의 마지막 박을 비운다.
+  const breath = modMap.get('breath_rests');
+  if (breath?.enabled && breath.amount > 0.1 && project.bars >= 4) {
+    const phraseEnds: number[] = [];
+    for (let b = 1; b < project.bars - 1; b += 2) phraseEnds.push(b);
+    const applyCount = Math.max(1, Math.round(phraseEnds.length * breath.amount));
+    const restFrom = breath.amount >= 0.7 ? 10 : 12;
+    const restBars = new Set(phraseEnds.slice(0, applyCount));
+    const next: NoteEvent[] = [];
+    for (const n of notes) {
+      const bar = Math.floor(n.step / 16);
+      if (!restBars.has(bar)) {
+        next.push(n);
+        continue;
+      }
+      const restStart = bar * 16 + restFrom;
+      const barNotes = notes.filter((o) => Math.floor(o.step / 16) === bar);
+      const keepsSomething = barNotes.some((o) => o.step < restStart);
+      if (n.step >= restStart && keepsSomething) continue;
+      if (n.step < restStart && n.step + n.duration > restStart) {
+        next.push({ ...n, duration: restStart - n.step, origin: 'modifier' });
+        continue;
+      }
+      next.push(n);
+    }
+    notes = sortAndTrimOverlaps(next, totalSteps);
   }
 
   // 4. octave_lift: 후반 절반 마디 멜로디를 한 옥타브(강도 낮으면 5도) 올려 클라이맥스를 만든다.
@@ -876,7 +1013,7 @@ function compileAlternateModifierState(
     m.id === modifierId ? { ...m, enabled: targetEnabled } : m
   );
 
-  if (modifierId === 'modal_borrow') {
+  if (HARMONY_MODIFIER_IDS.has(modifierId)) {
     previewCacheStats.fullCompiles += 1;
     return compileSong(altProj, chordInstrument);
   }

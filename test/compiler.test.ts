@@ -5,6 +5,7 @@ import {
   compileSong,
   duplicateAToBWithVariation,
   getPreviewCacheStats,
+  HARMONY_MODIFIER_IDS,
   previewModifierDiff,
   resizeProjectBars,
   resolveChordAtStep,
@@ -125,8 +126,8 @@ describe('3-tier song compiler', () => {
 
     const afterFirstPass = getPreviewCacheStats();
     expect(afterFirstPass.misses).toBe(PRESETS.modifiers.length);
-    // 기준 1회 + modal_borrow 반대 상태 1회만 full compile 된다.
-    expect(afterFirstPass.fullCompiles).toBe(2);
+    // 기준 1회 + 화성 변형마다 반대 상태 1회씩만 full compile 된다.
+    expect(afterFirstPass.fullCompiles).toBe(1 + HARMONY_MODIFIER_IDS.size);
 
     // 동일 상태 및 캐시 무관 필드(bpm/activeLayer/baked)만 바꾼 반복 호출은 전부 히트한다.
     const sameWithUiOnlyChange = {
@@ -263,5 +264,93 @@ describe('3-tier song compiler', () => {
     // 4마디째(bar=3, step>=48)에는 fillSteps(12+48=60 snare, 15+48=63 clap)가 적용된다.
     expect(compiled.drums.some((d) => d.kind === 'clap' && d.step === 4)).toBe(true);
     expect(compiled.drums.some((d) => d.kind === 'clap' && d.step === 63)).toBe(true);
+  });
+});
+
+describe('advanced modifiers', () => {
+  function projectWithOnly(modifierId: string, bars: 4 | 8, progressionId?: string) {
+    const p = createDefaultProject();
+    p.bars = bars;
+    if (progressionId) p.blocks.progressionId = progressionId;
+    p.chain = unpackBlocksToChain(p.blocks, bars);
+    p.chain.modifiers = p.chain.modifiers.map((m) => ({ ...m, enabled: false }));
+    const on = {
+      ...p,
+      chain: {
+        ...p.chain,
+        modifiers: p.chain.modifiers.map((m) => (m.id === modifierId ? { ...m, enabled: true, amount: 1 } : m)),
+      },
+    };
+    return { off: p, on };
+  }
+
+  it('dominant_pull turns V into V7 and inserts a V7 half chord before the closing I', () => {
+    const withV = PRESETS.progressions.find((p) => p.degrees.length === 4 && p.degrees.includes('V'))!;
+    const { on } = projectWithOnly('dominant_pull', 4, withV.id);
+    const compiled = compileSong(on);
+    withV.degrees.forEach((deg, idx) => {
+      if (deg === 'V') expect(compiled.resolvedChords[idx].degree).toBe('V7');
+    });
+
+    const endsOnI = PRESETS.progressions.find(
+      (p) => p.degrees.length === 4 && p.degrees[3] === 'I' && !p.degrees[2].startsWith('V')
+    )!;
+    const closing = compileSong(projectWithOnly('dominant_pull', 4, endsOnI.id).on);
+    expect(closing.resolvedHalfChords[2]?.degree).toBe('V7');
+    expect(closing.resolvedHalfChords[3]).toBeNull();
+
+    const endsElsewhere = PRESETS.progressions.find(
+      (p) => p.degrees.length === 4 && p.degrees[3] !== 'I' && !p.degrees[3].startsWith('V')
+    )!;
+    const looping = compileSong(projectWithOnly('dominant_pull', 4, endsElsewhere.id).on);
+    expect(looping.resolvedHalfChords[3]?.degree).toBe('V7');
+  });
+
+  it('sequence_step repeats the previous bar rhythm one scale step higher', () => {
+    const { off, on } = projectWithOnly('sequence_step', 8);
+    const before = compileSong(off).melody;
+    const after = compileSong(on).melody;
+    const bar0 = before.filter((n) => n.step < 16);
+    const bar1 = after.filter((n) => n.step >= 16 && n.step < 32);
+    expect(bar1.map((n) => n.step - 16)).toEqual(bar0.map((n) => n.step));
+    bar0.forEach((src, i) => {
+      if (src.step === 0) return;
+      const diff = bar1[i].midi - src.midi;
+      expect(diff === 1 || diff === 2 || diff === 1 - 12 || diff === 2 - 12).toBe(true);
+    });
+    // 마지막 마디는 건드리지 않는다.
+    const lastStart = (off.bars - 1) * 16;
+    expect(after.filter((n) => n.step >= lastStart)).toEqual(before.filter((n) => n.step >= lastStart));
+  });
+
+  it('neighbor_tones splits long on-beat notes into note, upper neighbor, and return', () => {
+    const { off, on } = projectWithOnly('neighbor_tones', 8);
+    const before = compileSong(off).melody;
+    const after = compileSong(on).melody;
+    const target = before.find((n) => n.duration >= 4 && n.step % 4 === 0 && n.midi < 84)!;
+    expect(target).toBeDefined();
+    const atStep = (step: number) => after.find((n) => n.step === step)!;
+    expect(atStep(target.step).midi).toBe(target.midi);
+    expect(atStep(target.step + 2).midi).toBeGreaterThan(target.midi);
+    expect(atStep(target.step + 3).midi).toBe(target.midi);
+    expect(after.length).toBeGreaterThan(before.length);
+  });
+
+  it('breath_rests clears the last beat of phrase-ending bars but keeps the final bar', () => {
+    const { off, on } = projectWithOnly('breath_rests', 8);
+    const before = compileSong(off).melody;
+    const after = compileSong(on).melody;
+    let touched = 0;
+    for (let bar = 1; bar < off.bars - 1; bar += 2) {
+      const lastBeat = bar * 16 + 12;
+      const hadEarlierNote = before.some((n) => Math.floor(n.step / 16) === bar && n.step < lastBeat - 2);
+      if (!hadEarlierNote) continue;
+      touched++;
+      const sounding = after.filter((n) => n.step < bar * 16 + 16 && n.step + n.duration > lastBeat);
+      expect(sounding).toEqual([]);
+    }
+    expect(touched).toBeGreaterThan(0);
+    const lastStart = (off.bars - 1) * 16;
+    expect(after.filter((n) => n.step >= lastStart)).toEqual(before.filter((n) => n.step >= lastStart));
   });
 });
