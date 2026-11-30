@@ -393,6 +393,10 @@
       { "id": "normal", "labelKo": "보통", "scale": 1.0 },
       { "id": "large", "labelKo": "크게", "scale": 1.35 }
     ],
+    "simpleFitStepWidth": {
+      "min": 12,
+      "max": 28
+    },
     "defaultDesktopZoomId": "normal",
     "defaultTouchZoomId": "large"
   }

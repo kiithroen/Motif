@@ -1011,7 +1011,7 @@ input[type='range'] {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 6px;
   padding: 0 6px 0 8px;
   font-size: 11px;
@@ -1070,10 +1070,21 @@ input[type='range'] {
 }
 
 .pr-bar-meta {
+  flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
+}
+
+/* 코드 이름은 마디 번호 바로 옆에 두어 마디가 화면보다 넓어도 보이게 하고, 반복 버튼만 오른쪽 끝으로 민다. */
+.pr-bar-meta .pr-bar-loop-btn {
+  margin-left: auto;
+}
+
+.pr-simple-hint {
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .pr-bar-cell strong {

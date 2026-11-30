@@ -85,6 +85,8 @@ export interface BasicLessonDefinition {
   pickBars?: number[];
   hidePickLabels?: boolean;
   showDurationPicker?: boolean;
+  /** 피아노롤 편집 도구 범위. 기본은 드래그·추가·삭제만 보이는 'simple', 'full' 은 선택·배율·세기 레인까지 연다. */
+  pianoRollTools?: 'simple' | 'full';
   goalSummaryKo: string;
   hintKo: string;
   initialProject: BasicLessonInitialProject;

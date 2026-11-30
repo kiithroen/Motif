@@ -509,6 +509,8 @@ export function renderBasicsView(
   if (prMount) {
     renderFocusedPianoRoll(prMount, project, compiled, state.activeStep, {
       showDurationPicker: Boolean(lesson.showDurationPicker),
+      simple: (lesson.pianoRollTools ?? 'simple') === 'simple',
+      scrollKey: lesson.id,
       selectedDuration: state.selectedDuration,
       loopRange: state.loopRange,
       onSelectDuration: callbacks.onSelectDuration,

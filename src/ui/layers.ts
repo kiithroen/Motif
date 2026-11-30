@@ -303,6 +303,25 @@ export interface FocusedPianoRollOptions {
   onAuditionPitch: (midi: number) => void;
   onSeekBar?: (barIdx: number) => void;
   onLoopRangeChange?: (range: LoopBarRange | null) => void;
+  /** 간단 모드: 화면 폭에 맞춘 배율과 최소 도구만 보인다. */
+  simple?: boolean;
+  /** 화면을 통째로 다시 그려도 가로 스크롤 위치를 이어 가기 위한 키(보통 강 id). */
+  scrollKey?: string;
+}
+
+/** 다시 그려도 이어 갈 집중 피아노롤 가로 스크롤 위치. 키가 처음이면 첫 충돌음으로 자동 스크롤한다. */
+const focusedScrollMemory = new Map<string, number>();
+/** 컨테이너 폭·스텝 수별로 맞춘 스텝 폭 캐시. 매 렌더마다 두 번 그리지 않게 한다. */
+const fitStepWidthCache = new Map<string, number>();
+
+function withStepWidth(metrics: PianoRollMetrics, stepW: number): PianoRollMetrics {
+  return { ...metrics, stepW };
+}
+
+function computeFitStepWidth(gridViewportW: number, totalSteps: number): number {
+  const { min, max } = PRESETS.pianoRoll.simpleFitStepWidth;
+  if (totalSteps <= 0 || gridViewportW <= 0) return min;
+  return Math.max(min, Math.min(max, Math.floor(gridViewportW / totalSteps)));
 }
 
 export function renderFocusedPianoRoll(
@@ -314,19 +333,56 @@ export function renderFocusedPianoRoll(
 ): void {
   const prevScrollLeft = container.querySelector<HTMLElement>('.pr-grid-scroll')?.scrollLeft ?? 0;
   const selectedIds = pruneSelectionForTrack(container, compiled, 'melody');
-  const toolMode = getToolMode(container);
-  const metrics = resolvePianoRollMetrics(getZoomId(container));
-  container.innerHTML = renderL3Body(project, compiled, activeStep, options.selectedDuration, {
-    showDurationPicker: options.showDurationPicker,
-    showUnbake: Boolean(options.showUnbake),
-    loopRange: options.loopRange,
-    selectedIds,
-    toolMode,
-    metrics,
-  });
+  const simple = Boolean(options.simple);
+  const toolMode = simple ? 'draw' : getToolMode(container);
+  const baseMetrics = resolvePianoRollMetrics(getZoomId(container));
+  const fitKey = `${container.clientWidth}|${compiled.totalSteps}`;
+  const cachedFitW = simple ? fitStepWidthCache.get(fitKey) : undefined;
+  const metrics = cachedFitW ? withStepWidth(baseMetrics, cachedFitW) : baseMetrics;
+  const renderBody = (m: PianoRollMetrics) =>
+    renderL3Body(project, compiled, activeStep, options.selectedDuration, {
+      showDurationPicker: options.showDurationPicker,
+      showUnbake: Boolean(options.showUnbake),
+      loopRange: options.loopRange,
+      selectedIds,
+      toolMode,
+      metrics: m,
+      simple,
+    });
+  container.innerHTML = renderBody(metrics);
+  let finalMetrics = metrics;
+  if (simple && cachedFitW === undefined) {
+    // 그리드가 실제로 차지하는 폭을 재서 모든 마디가 한 화면에 들어오는 스텝 폭으로 다시 그린다.
+    const viewportW = container.querySelector<HTMLElement>('.pr-grid-scroll')?.clientWidth ?? 0;
+    const fitW = computeFitStepWidth(viewportW, compiled.totalSteps);
+    if (viewportW > 0) fitStepWidthCache.set(fitKey, fitW);
+    if (viewportW > 0 && fitW !== metrics.stepW) {
+      finalMetrics = withStepWidth(baseMetrics, fitW);
+      container.innerHTML = renderBody(finalMetrics);
+    }
+  }
   const scrollEl = container.querySelector<HTMLElement>('.pr-grid-scroll');
-  if (scrollEl && prevScrollLeft > 0) {
-    scrollEl.scrollLeft = prevScrollLeft;
+  if (scrollEl) {
+    const key = options.scrollKey;
+    const remembered = key ? focusedScrollMemory.get(key) : undefined;
+    if (prevScrollLeft > 0) {
+      scrollEl.scrollLeft = prevScrollLeft;
+    } else if (remembered !== undefined) {
+      scrollEl.scrollLeft = remembered;
+    } else if (key) {
+      scrollEl.scrollLeft = computeFirstClashScrollLeft(
+        compiled,
+        finalMetrics.stepW,
+        scrollEl.clientWidth,
+        scrollEl.scrollWidth
+      );
+    }
+    if (key) {
+      focusedScrollMemory.set(key, scrollEl.scrollLeft);
+      scrollEl.addEventListener('scroll', () => {
+        focusedScrollMemory.set(key, scrollEl.scrollLeft);
+      });
+    }
   }
   wireL3Events(
     container,
@@ -342,9 +398,30 @@ export function renderFocusedPianoRoll(
       onSeekBar: options.onSeekBar,
       onLoopRangeChange: options.onLoopRangeChange,
     },
-    metrics,
+    finalMetrics,
     () => renderFocusedPianoRoll(container, project, compiled, activeStep, options)
   );
+}
+
+/**
+ * 첫 충돌음이 화면 밖에 있으면 그 음표가 왼쪽 4분의 1 지점에 오도록 하는 scrollLeft 를 돌려준다.
+ * 충돌음이 없거나 이미 보이면 0 이다.
+ */
+export function computeFirstClashScrollLeft(
+  compiled: Pick<CompiledSong, 'melody'>,
+  stepW: number,
+  clientWidth: number,
+  scrollWidth: number
+): number {
+  const firstClash = [...compiled.melody]
+    .filter((n) => n.role === 'clash')
+    .sort((a, b) => a.step - b.step)[0];
+  if (!firstClash || clientWidth <= 0) return 0;
+  const noteLeft = firstClash.step * stepW;
+  const noteRight = (firstClash.step + firstClash.duration) * stepW;
+  if (noteRight <= clientWidth) return 0;
+  const maxScroll = Math.max(0, scrollWidth - clientWidth);
+  return Math.max(0, Math.min(maxScroll, Math.round(noteLeft - clientWidth * 0.25)));
 }
 
 export function renderLayerEditor(
@@ -1213,8 +1290,11 @@ function renderL3Body(
     selectedIds?: ReadonlySet<string>;
     toolMode?: PianoRollToolMode;
     metrics?: PianoRollMetrics;
+    /** 기초 강의용 간단 모드: 선택·배율·이동·구간 반복 버튼과 세기 레인을 숨긴다. */
+    simple?: boolean;
   } = { showDurationPicker: true, showUnbake: false }
 ): string {
+  const simple = Boolean(opts.simple);
   const track: L3EditTrack = opts.track ?? 'melody';
   const trackTabsHtml = opts.showTrackTabs ? renderL3TrackTabs(track, project) : '';
   if (track === 'drums') {
@@ -1322,7 +1402,7 @@ function renderL3Body(
           <span class="pr-bar-meta">
             <strong>${chordDisplay}</strong>
             ${coachChordBadge}
-            <button class="pr-bar-loop-btn${inLoop ? ' active' : ''}" data-loop-bar="${idx}" type="button" title="${idx + 1}마디 구간 반복 토글 (Shift+클릭으로 구간 확장)">↻</button>
+            ${simple ? '' : `<button class="pr-bar-loop-btn${inLoop ? ' active' : ''}" data-loop-bar="${idx}" type="button" title="${idx + 1}마디 구간 반복 토글 (Shift+클릭으로 구간 확장)">↻</button>`}
           </span>
         </div>
       `;
@@ -1343,7 +1423,9 @@ function renderL3Body(
       `
     : '';
 
-  const toolButtons = `
+  const toolButtons = simple
+    ? ''
+    : `
     <div class="pr-tool-group" role="group" aria-label="피아노롤 편집 도구">
       <button class="btn btn-chip${toolMode === 'draw' ? ' active' : ''}" id="btn-pr-tool-draw" type="button">입력/이동</button>
       <button class="btn btn-chip${toolMode === 'select' ? ' active' : ''}" id="btn-pr-tool-select" type="button">범위 선택</button>
@@ -1358,7 +1440,7 @@ function renderL3Body(
     }
   }
   const jumpButtons =
-    jumpChunks.length > 0
+    !simple && jumpChunks.length > 0
       ? `
         <div class="pr-jump-group" role="group" aria-label="4마디 빠른 점프">
           <span>이동</span>
@@ -1372,7 +1454,9 @@ function renderL3Body(
       `
       : '';
 
-  const zoomButtons = `
+  const zoomButtons = simple
+    ? ''
+    : `
     <div class="pr-zoom-group" role="group" aria-label="피아노롤 확대 배율">
       <span>배율</span>
       ${PRESETS.pianoRoll.zoomLevels
@@ -1530,7 +1614,9 @@ function renderL3Body(
   const selCount = opts.selectedIds?.size ?? 0;
   const hasClipboard = Boolean(sharedClipboard && sharedClipboard.items.length > 0);
   const hasNotes = trackNotes.length > 0;
-  const selectionBarHtml = `
+  const selectionBarHtml = simple
+    ? ''
+    : `
     <div class="pr-selection-bar" id="pr-selection-bar"${selCount > 0 || hasClipboard || toolMode === 'select' ? '' : ' hidden'}>
       <span class="pr-selection-count" id="pr-selection-count">선택 ${selCount}개</span>
       <button class="btn btn-chip" id="btn-pr-select-all" type="button" title="전체 선택 (Ctrl+A)"${!hasNotes ? ' disabled' : ''}>전체</button>
@@ -1593,14 +1679,18 @@ function renderL3Body(
           ${visualDiffBadgeHtml}
         </div>
         ${selectionBarHtml}
-        <span class="kb-hint">마디 클릭: 이동 · 마디 드래그/↻: 구간 반복 · 빈 칸 클릭: 추가 / 드래그: 다중 선택 · Shift+클릭: 선택 추가 · 드래그: 이동 (Alt: 복사) · Ctrl+C/V/X/D · 방향키: 이동</span>
-        <span class="touch-hint">빈 칸 탭: 추가 · 스와이프: 스크롤 · 음표 드래그: 이동 · 더블탭: 삭제 · 범위 선택: 다중 선택</span>
+${
+          simple
+            ? '<span class="pr-simple-hint">음표를 위아래로 끌면 음높이가 바뀐다 · 빈 칸을 누르면 음표가 생긴다 · 음표를 두 번 누르면 지워진다</span>'
+            : `<span class="kb-hint">마디 클릭: 이동 · 마디 드래그/↻: 구간 반복 · 빈 칸 클릭: 추가 / 드래그: 다중 선택 · Shift+클릭: 선택 추가 · 드래그: 이동 (Alt: 복사) · Ctrl+C/V/X/D · 방향키: 이동</span>
+        <span class="touch-hint">빈 칸 탭: 추가 · 스와이프: 스크롤 · 음표 드래그: 이동 · 더블탭: 삭제 · 범위 선택: 다중 선택</span>`
+        }
       </div>
       <div class="pr-container">
         <div class="pr-keys-col">
           <div class="pr-keys-corner">음높이</div>
           <div class="pr-keys">${keysHtml}</div>
-          <div class="pr-vel-corner">세기</div>
+          ${simple ? '' : '<div class="pr-vel-corner">세기</div>'}
         </div>
         <div class="pr-grid-scroll">
           <div class="pr-bar-header" style="width:${svgW}px">${barHeaderCells}</div>
@@ -1615,7 +1705,7 @@ function renderL3Body(
             <rect class="pr-marquee" visibility="hidden" pointer-events="none"/>
             ${playhead}
           </svg>
-          <div class="pr-velocity-lane" id="pr-velocity-lane" style="width:${svgW}px">${velocityBarsHtml}</div>
+          ${simple ? '' : `<div class="pr-velocity-lane" id="pr-velocity-lane" style="width:${svgW}px">${velocityBarsHtml}</div>`}
         </div>
       </div>
     </div>

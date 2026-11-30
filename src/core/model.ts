@@ -251,6 +251,8 @@ export interface PianoRollPresets {
   touchHandleMaxPx: number;
   touchHandleRatio: number;
   zoomLevels: PianoRollZoomOption[];
+  /** 간단 모드(기초 강의) 피아노롤이 화면 폭에 맞출 때 한 스텝 폭의 하한·상한(px). */
+  simpleFitStepWidth: { min: number; max: number };
   defaultDesktopZoomId: string;
   defaultTouchZoomId: string;
 }

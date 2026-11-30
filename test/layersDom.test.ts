@@ -104,6 +104,40 @@ describe('L3 PianoRoll pointer interactions', () => {
     expect(container.querySelectorAll('.pr-note-resize').length).toBe(2);
   });
 
+  it('hides advanced tools in simple focused mode and remembers horizontal scroll by key', () => {
+    const project = makeTestProject();
+    const compiled = compileSong(project);
+    const baseOpts = {
+      showDurationPicker: false,
+      selectedDuration: 2,
+      onSelectDuration: vi.fn(),
+      onProjectChange: vi.fn(),
+      onAuditionPitch: vi.fn(),
+    };
+
+    renderFocusedPianoRoll(container, project, compiled, -1, baseOpts);
+    for (const sel of ['#btn-pr-tool-draw', '[data-pr-zoom]', '#pr-selection-bar', '#pr-velocity-lane', '[data-loop-bar]']) {
+      expect(container.querySelector(sel), sel).not.toBeNull();
+    }
+
+    renderFocusedPianoRoll(container, project, compiled, -1, { ...baseOpts, simple: true, scrollKey: 'lesson_a' });
+    for (const sel of ['#btn-pr-tool-draw', '[data-pr-zoom]', '#pr-selection-bar', '#pr-velocity-lane', '[data-loop-bar]', '.pr-vel-corner']) {
+      expect(container.querySelector(sel), sel).toBeNull();
+    }
+    expect(container.querySelector('.pr-simple-hint')).not.toBeNull();
+    expect(container.querySelectorAll('.pr-note-body').length).toBe(2);
+
+    const scrollEl = container.querySelector<HTMLElement>('.pr-grid-scroll')!;
+    scrollEl.scrollLeft = 140;
+    scrollEl.dispatchEvent(new Event('scroll'));
+
+    // 화면 전체를 새로 그리는 것처럼 새 컨테이너에 다시 그려도 같은 키면 스크롤을 이어 간다.
+    document.body.innerHTML = '<div id="mount2"></div>';
+    const fresh = document.getElementById('mount2')!;
+    renderFocusedPianoRoll(fresh, project, compiled, -1, { ...baseOpts, simple: true, scrollKey: 'lesson_a' });
+    expect(fresh.querySelector<HTMLElement>('.pr-grid-scroll')!.scrollLeft).toBe(140);
+  });
+
   it('moves note pitch and step when dragging body, auditioning pitch without deleting', () => {
     const project = makeTestProject();
     const compiled = compileSong(project);

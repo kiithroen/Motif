@@ -1360,6 +1360,7 @@
       { "barLabelKo": "7~8마디 (F → G)", "textKo": "다시 라4→시4로 고개를 들며 다음 반복(1마디 C)을 부른다" }
     ],
     "workspaceKind": "classic_arrange",
+    "pianoRollTools": "full",
     "showDurationPicker": true,
     "goalSummaryKo": "① 원곡 반주(발라드 아르페지오)를 다른 그루브로 바꾸고, ② 2칸/4칸 음표를 섞어 리듬에 변화를 주며, ③ 충돌음 0개로 기초 코스를 졸업하자.",
     "hintKo": "'로파이 붐뱁'이나 '8비트 기타 스트럼'을 고른 뒤, 피아노롤 음표 끝을 드래그해 길이를 줄이거나 '4분 (4칸)'/'8분 (2칸)' 음표를 몇 개 추가해 보자.",
