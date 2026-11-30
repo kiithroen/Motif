@@ -56,6 +56,9 @@ function escapeHtml(text: string): string {
     .replaceAll("'", '&#39;');
 }
 
+/** Gemini API 키를 만드는 Google AI Studio 페이지. */
+const GEMINI_KEY_PAGE_URL = 'https://aistudio.google.com/apikey';
+
 function renderGeminiCoachSection(gemini: GeminiCoachUiState): string {
   const modelOptionsHtml = COACH_CONFIG.models
     .map(
@@ -224,21 +227,7 @@ function renderGeminiCoachSection(gemini: GeminiCoachUiState): string {
       ? '이전 설명에 이어서 후속 질문을 입력해 보세요 (예: 그럼 3마디는 어떻게 연결해?)'
       : '예: 왜 2마디가 어색하게 들려? / 4마디를 여운 있게 만드는 이론 알려 줘';
 
-  return `
-    <div class="gemini-coach-card">
-      <div class="gemini-header">
-        <div class="gemini-title-wrap">
-          <strong>Gemini 이론 튜터</strong>
-          <span class="gemini-status ${gemini.hasApiKey ? 'connected' : 'missing'}">
-            ${gemini.hasApiKey ? '연결됨' : '키 필요'}
-          </span>
-        </div>
-        <button class="btn btn-chip" id="btn-gemini-settings" type="button" aria-expanded="${gemini.settingsOpen}">
-          ${gemini.settingsOpen ? '설정 닫기' : '설정'}
-        </button>
-      </div>
-      <div class="gemini-policy-note">내 곡은 직접 바꾸지 않고, 이론 설명과 비교 듣기만 제공합니다.</div>
-      ${settingsHtml}
+  const askHtml = `
       <div class="gemini-explain-row">
         <button class="btn btn-chip" id="btn-gemini-explain" type="button"${gemini.loading ? ' disabled' : ''}>
           현재 분석 리포트 쉽게 풀기
@@ -262,6 +251,42 @@ function renderGeminiCoachSection(gemini: GeminiCoachUiState): string {
           }
         </div>
       </div>
+  `;
+
+  // 키가 없으면 질문 입력 대신 키를 받는 방법을 단계별로 안내한다.
+  const setupHtml = `
+      <div class="gemini-setup">
+        <strong>AI 튜터에게 질문하려면 Google Gemini API 키가 필요합니다</strong>
+        <ol class="gemini-setup-steps">
+          <li>아래 '키 발급 페이지 열기'를 눌러 Google AI Studio 에 Google 계정으로 로그인합니다.</li>
+          <li>API 키 페이지에서 새 키를 만들고, 만든 키(AIza 로 시작)를 복사합니다.</li>
+          <li>'키 입력하기'를 눌러 복사한 키를 붙여 넣고 저장합니다.</li>
+        </ol>
+        <div class="gemini-setup-actions">
+          <a class="btn btn-chip" href="${GEMINI_KEY_PAGE_URL}" target="_blank" rel="noopener noreferrer">키 발급 페이지 열기 ↗</a>
+          ${gemini.settingsOpen ? '' : '<button class="btn btn-chip btn-primary" id="btn-gemini-setup-open" type="button">키 입력하기</button>'}
+        </div>
+        <div class="gemini-setup-note">키가 없어도 위의 작곡 이론 코치와 수정 제안은 그대로 쓸 수 있습니다.</div>
+      </div>
+    `;
+
+  return `
+    <div class="gemini-coach-card">
+      <div class="gemini-header">
+        <div class="gemini-title-wrap">
+          <strong>Gemini 이론 튜터</strong>
+          <span class="gemini-status ${gemini.hasApiKey ? 'connected' : 'missing'}">
+            ${gemini.hasApiKey ? '연결됨' : '키 필요'}
+          </span>
+        </div>
+        <button class="btn btn-chip" id="btn-gemini-settings" type="button" aria-expanded="${gemini.settingsOpen}">
+          ${gemini.settingsOpen ? '설정 닫기' : '설정'}
+        </button>
+      </div>
+      <div class="gemini-policy-note">내 곡은 직접 바꾸지 않고, 이론 설명과 비교 듣기만 제공합니다.</div>
+      ${gemini.hasApiKey ? '' : setupHtml}
+      ${settingsHtml}
+      ${gemini.hasApiKey ? askHtml : ''}
       ${loadingHtml}
       ${errorHtml}
       ${resultHtml}
@@ -282,7 +307,7 @@ export function renderCoachPanel(
           .map(
             (issue) => `
           <div class="issue-card ${issue.severity}">
-            <div class="issue-title">${escapeHtml(issue.title)}</div>
+            <div class="issue-title"><span class="issue-tag">${issue.severity === 'warn' ? '주의' : '다듬을 거리'}</span>${escapeHtml(issue.title)}</div>
             <div class="issue-desc">${escapeHtml(issue.explanation)}</div>
             <div class="issue-actions">
               <button class="btn btn-chip" data-preview="${escapeHtml(issue.id)}" type="button">수정안 미리듣기</button>
@@ -321,6 +346,10 @@ export function renderCoachPanel(
   });
 
   container.querySelector('#btn-gemini-settings')?.addEventListener('click', () => {
+    callbacks.onToggleGeminiSettings();
+  });
+
+  container.querySelector('#btn-gemini-setup-open')?.addEventListener('click', () => {
     callbacks.onToggleGeminiSettings();
   });
 

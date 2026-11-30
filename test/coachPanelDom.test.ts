@@ -75,6 +75,54 @@ describe('coachPanel DOM interactions and read-only Gemini tutor UI', () => {
     expect(callbacks.onSaveGeminiSettings).toHaveBeenCalledWith('AIzaTestKey1234', nextModel);
   });
 
+  it('labels tip issues as polish suggestions and warn issues as cautions', () => {
+    const project = createDefaultProject();
+    const base = analyzeSong(compileSong(project), project);
+    const mk = (id: string, severity: 'warn' | 'tip') => ({
+      id,
+      kind: 'clash' as const,
+      severity,
+      title: id,
+      explanation: '',
+      bar: 0,
+      affectedNoteIds: [],
+      applyFix: (p: typeof project) => p,
+    });
+    const report = { ...base, issues: [mk('tip_issue', 'tip'), mk('warn_issue', 'warn')] };
+
+    renderCoachPanel(container, report, makeUiState(), makeCallbacks());
+    const tags = [...container.querySelectorAll('.issue-card')].map((card) => [
+      card.classList.contains('warn') ? 'warn' : 'tip',
+      card.querySelector('.issue-tag')?.textContent,
+    ]);
+    expect(tags).toEqual([
+      ['tip', '다듬을 거리'],
+      ['warn', '주의'],
+    ]);
+  });
+
+  it('shows key setup steps instead of the question box when no API key is saved', () => {
+    const project = createDefaultProject();
+    const report = analyzeSong(compileSong(project), project);
+    const callbacks = makeCallbacks();
+
+    renderCoachPanel(container, report, makeUiState(), callbacks);
+
+    expect(container.querySelector('.gemini-setup')).not.toBeNull();
+    expect(container.querySelectorAll('.gemini-setup-steps li').length).toBeGreaterThan(0);
+    expect(container.querySelector<HTMLAnchorElement>('.gemini-setup a')?.href).toContain('aistudio.google.com');
+    expect(container.querySelector('#btn-gemini-explain')).toBeNull();
+    expect(container.querySelector('#gemini-prompt-input')).toBeNull();
+    expect(container.querySelector('[data-gemini-quick]')).toBeNull();
+
+    container.querySelector<HTMLButtonElement>('#btn-gemini-setup-open')!.click();
+    expect(callbacks.onToggleGeminiSettings).toHaveBeenCalledTimes(1);
+
+    renderCoachPanel(container, report, makeUiState({ hasApiKey: true, maskedKey: 'AIza...1234' }), callbacks);
+    expect(container.querySelector('.gemini-setup')).toBeNull();
+    expect(container.querySelector('#gemini-prompt-input')).not.toBeNull();
+  });
+
   it('triggers quick prompt chips, explain button, and natural language question submission', () => {
     const project = createDefaultProject();
     const report = analyzeSong(compileSong(project), project);

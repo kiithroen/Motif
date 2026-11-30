@@ -339,10 +339,14 @@ export function analyzeSong(compiled: CompiledSong, project: SongProject): Diagn
 
   const penalty = issues.reduce((acc, it) => acc + (it.severity === 'warn' ? 18 : 8), 0);
   const score = Math.max(40, Math.min(100, 100 - penalty));
+  const warnCount = issues.filter((it) => it.severity === 'warn').length;
+  const tipCount = issues.length - warnCount;
   const summary =
     issues.length === 0
       ? '화성·리듬·종지 균형이 모두 안정적이다.'
-      : `조언 ${issues.length}건이 있다. 수정안을 먼저 들어보고 적용할 수 있다.`;
+      : warnCount === 0
+        ? `고쳐야 할 문제는 없다. 더 다듬어 볼 거리 ${tipCount}개가 있으니 수정안을 들어 보고 마음에 들면 적용하자.`
+        : `주의할 점 ${warnCount}개${tipCount > 0 ? `, 다듬을 거리 ${tipCount}개` : ''}가 있다. 수정안을 먼저 들어 보고 적용할 수 있다.`;
 
   return { score, summary, issues };
 }

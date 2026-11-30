@@ -1375,13 +1375,30 @@ input[type='range'] {
 .issue-card {
   background: var(--panel-alt);
   border: 1px solid var(--border);
-  border-left: 3px solid var(--amber);
+  border-left: 3px solid var(--accent);
   border-radius: 9px;
   padding: 10px;
 }
 
 .issue-card.warn {
   border-left-color: var(--red);
+}
+
+.issue-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  vertical-align: 1px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.issue-card.warn .issue-tag {
+  color: #fecdd3;
+  background: rgba(251, 113, 133, 0.18);
 }
 
 .issue-title {
@@ -1491,6 +1508,43 @@ input[type='range'] {
 }
 
 .gemini-key-hint,
+.gemini-setup {
+  background: var(--panel);
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.gemini-setup-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.gemini-setup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gemini-setup-actions a.btn {
+  text-decoration: none;
+  color: inherit;
+}
+
+.gemini-setup-note {
+  font-size: 11px;
+  color: var(--muted);
+}
+
 .gemini-privacy-note {
   font-size: 11px;
   color: var(--muted);
