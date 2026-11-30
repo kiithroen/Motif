@@ -25,6 +25,7 @@ export type BakedTrackKey = 'melody' | 'chords' | 'bass' | 'pad';
 
 export type LessonRule =
   | { type: 'groove_in'; allowedIds: string[]; labelKo: string }
+  | { type: 'groove_not'; disallowedId: string; labelKo: string }
   | { type: 'energy_min'; min: number; labelKo: string }
   | { type: 'energy_max'; max: number; labelKo: string }
   | { type: 'density_min'; min: number; labelKo: string }
@@ -272,6 +273,9 @@ function evaluateRule(
   switch (rule.type) {
     case 'groove_in':
       return rule.allowedIds.includes(project.blocks.grooveId);
+
+    case 'groove_not':
+      return project.blocks.grooveId !== rule.disallowedId;
 
     case 'energy_min':
       return project.blocks.energy >= rule.min;

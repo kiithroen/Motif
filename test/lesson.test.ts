@@ -23,10 +23,17 @@ describe('Practical 12-mission curriculum (4 units x 3 missions)', () => {
     }
   });
 
+  it('never gates a mission on the coach balance score', () => {
+    for (const lesson of LESSONS) {
+      expect(lesson.rules.some((r) => (r.type as string) === 'min_score'), lesson.id).toBe(false);
+    }
+  });
+
   it('Unit 1 (1..3): L1 blocks & genre design', () => {
     // 1
     const m1 = createLessonProject('lesson_1_groove');
-    m1.blocks.grooveId = 'strum_8beat';
+    m1.blocks.grooveId = 'bouncy_pop';
+    m1.bpm = 116;
     m1.blocks.energy = 0.8;
     expect(evaluateLesson('lesson_1_groove', m1).passed).toBe(false);
     m1.blocks.density = 0.7;
@@ -44,9 +51,8 @@ describe('Practical 12-mission curriculum (4 units x 3 missions)', () => {
     const m3 = createLessonProject('m03_eight_bar_contour');
     m3.bars = 8;
     m3.chain = unpackBlocksToChain(m3.blocks, 8, m3.chain.modifiers);
-    m3.blocks.contourId = 'call_response';
     expect(evaluateLesson('m03_eight_bar_contour', m3).passed).toBe(false);
-    m3.blocks.grooveId = 'strum_8beat';
+    m3.blocks.contourId = 'call_response';
     expect(evaluateLesson('m03_eight_bar_contour', m3).passed).toBe(true);
   });
 
@@ -145,7 +151,7 @@ describe('Practical 12-mission curriculum (4 units x 3 missions)', () => {
     const res11 = evaluateLesson('m11_transpose_canon', m11);
     expect(res11.passed, JSON.stringify(res11.checks)).toBe(true);
 
-    // 12: 풀 파이프라인 마스터 (L1/L2 -> L3 직접 수정 2음 이상 + 90점+)
+    // 12: 풀 파이프라인 마스터 (L1/L2 -> L3 직접 수정 2음 이상, 충돌·열린 종지 없음)
     const m12 = createLessonProject('m12_final_master');
     m12.bars = 8;
     m12.chain = unpackBlocksToChain(m12.blocks, 8, m12.chain.modifiers);
