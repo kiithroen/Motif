@@ -68,8 +68,13 @@ const SOLFEGE_KEYS = [
   { midi: 67, label: '솔', en: 'G4' },
   { midi: 69, label: '라', en: 'A4' },
   { midi: 71, label: '시', en: 'B4' },
-  { midi: 72, label: '도5', en: 'C5' },
+  { midi: 72, label: '높은 도', en: 'C5' },
 ];
+
+/** 음 고르기 화면에서 쓰는 음 이름. 건반 목록에 있으면 그 이름(높은 도 포함)을, 없으면 옥타브 없는 계이름을 쓴다. */
+function pickNoteLabel(midi: number): string {
+  return SOLFEGE_KEYS.find((k) => k.midi === midi)?.label ?? koreanNoteName(midi);
+}
 
 const CHORD_SWAP_OPTIONS: Array<{ degree: DegreeSymbol; labelKo: string }> = [
   { degree: 'I', labelKo: 'C (I)' },
@@ -183,7 +188,8 @@ function renderChordTonePickBody(
   targetBars: number[],
   selectedPickBar: number,
   chordView: ChordInstrument,
-  hidePickLabels = false
+  hidePickLabels = false,
+  revealKeyRoles = false
 ): string {
   const safeSelectedBar = targetBars.includes(selectedPickBar) ? selectedPickBar : targetBars[0] ?? 0;
 
@@ -192,7 +198,7 @@ function renderChordTonePickBody(
       const chord = compiled.resolvedChords[b];
       const note = compiled.melody.find((n) => n.step === b * 16);
       const tones = chord.pitchClasses.map((pc) => KOREAN_SOLFEGE[pc]).join(' · ');
-      const noteLabel = note ? koreanNoteName(note.midi, true) : '없음';
+      const noteLabel = note ? pickNoteLabel(note.midi) : '없음';
       const statusText = !note
         ? '음을 골라 보자'
         : note.role === 'chord_tone'
@@ -223,15 +229,17 @@ function renderChordTonePickBody(
     const isChordTone = activeChord.pitchClasses.includes(wrapPc(k.midi));
     const role = classifyPitch(k.midi, activeChord, project.keyRoot, project.mode, 0, 12);
     const isSelected = activeNote ? wrapPc(activeNote.midi) === wrapPc(k.midi) && activeNote.midi === k.midi : false;
+    // 건반의 구성음·충돌 표시는 정답을 알려 주므로 힌트를 열었을 때만 보인다.
+    const showRole = !hidePickLabels && revealKeyRoles;
     const cls = [
       'solfege-key',
-      !hidePickLabels && isChordTone ? 'chord-tone' : '',
-      !hidePickLabels && role === 'clash' ? 'clash' : '',
+      showRole && isChordTone ? 'chord-tone' : '',
+      showRole && role === 'clash' ? 'clash' : '',
       isSelected ? 'selected' : '',
     ]
       .filter(Boolean)
       .join(' ');
-    const subLabel = hidePickLabels
+    const subLabel = !showRole
       ? '눌러서 듣기'
       : isChordTone
         ? '구성음'
@@ -411,7 +419,8 @@ export function renderBasicsView(
       targetPickBars,
       activePickBar,
       state.chordView,
-      Boolean(lesson.hidePickLabels)
+      Boolean(lesson.hidePickLabels),
+      state.showHint
     );
   } else if (lesson.workspaceKind === 'chord_swap') {
     workspaceHtml = renderChordSwapBody(compiled, state.chordView);

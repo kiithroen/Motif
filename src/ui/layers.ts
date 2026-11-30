@@ -1681,7 +1681,7 @@ function renderL3Body(
         ${selectionBarHtml}
 ${
           simple
-            ? '<span class="pr-simple-hint">음표를 위아래로 끌면 음높이가 바뀐다 · 빈 칸을 누르면 음표가 생긴다 · 음표를 두 번 누르면 지워진다</span>'
+            ? '<span class="pr-simple-hint">음표를 위아래로 끌면 음높이가 바뀐다 · 빈 칸을 누르면 음표가 생긴다 · 음표를 두 번 누르면 지워진다 · 음 이름 옆 숫자가 클수록 높은 음이다(도4보다 도5가 한 옥타브 위)</span>'
             : `<span class="kb-hint">마디 클릭: 이동 · 마디 드래그/↻: 구간 반복 · 빈 칸 클릭: 추가 / 드래그: 다중 선택 · Shift+클릭: 선택 추가 · 드래그: 이동 (Alt: 복사) · Ctrl+C/V/X/D · 방향키: 이동</span>
         <span class="touch-hint">빈 칸 탭: 추가 · 스와이프: 스크롤 · 음표 드래그: 이동 · 더블탭: 삭제 · 범위 선택: 다중 선택</span>`
         }

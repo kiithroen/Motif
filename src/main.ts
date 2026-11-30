@@ -164,6 +164,8 @@ function init(): void {
     },
   };
   let showBasicsHint = false;
+  /** 기초 강의를 마지막으로 그렸을 때의 통과 여부. 이번 편집으로 막 통과했는지 가려 완료 배너를 보여 준다. */
+  let basicsPassState: { lessonId: string; passed: boolean } | null = null;
   let showLessonHint = false;
   let selectedPickBar = 0;
   let earQuiz = createEarQuizSession();
@@ -1329,6 +1331,11 @@ function init(): void {
 
     const lesson = getBasicLessonById(basicsProgress.activeLessonId);
     const evaluation = evaluateBasicLesson(lesson.id, project, compiled, report);
+    // 강을 처음 열 때 이미 통과 상태면 스크롤하지 않고, 같은 강에서 편집으로 막 통과했을 때만 배너를 보여 준다.
+    const wasPassed =
+      basicsPassState?.lessonId === lesson.id ? basicsPassState.passed : evaluation.passed;
+    basicsPassState = { lessonId: lesson.id, passed: evaluation.passed };
+    const justPassed = evaluation.passed && !wasPassed;
     if (evaluation.passed && !basicsProgress.completedIds.includes(lesson.id)) {
       basicsProgress = {
         ...basicsProgress,
@@ -1419,6 +1426,13 @@ function init(): void {
       }
     );
     renderMobileThumbDock(report);
+    if (justPassed) {
+      const passedBar = basicsRootEl.querySelector<HTMLElement>('.lesson-passed-bar');
+      if (passedBar) {
+        passedBar.classList.add('just-passed');
+        passedBar.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
   }
 
   function renderCoachSection(report = analyzeSong(compiled, project)): void {
