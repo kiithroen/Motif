@@ -597,6 +597,10 @@
       ]
     }
   },
+  "basicsReview": {
+    "keyRoots": [7, 2, 5, 9],
+    "earCheckAttempts": 2
+  },
   "library": {
     "schemaVersion": 1,
     "maxSlots": 20,

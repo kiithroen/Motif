@@ -166,7 +166,11 @@ export function getBasicLessonById(lessonId: string): BasicLessonDefinition {
   return BASIC_LESSONS.find((l) => l.id === lessonId) ?? BASIC_LESSONS[0];
 }
 
-export function createBasicLessonProject(lessonId: string): SongProject {
+/**
+ * 강의 시작 곡. keyRoot 를 주면 그 키로 옮긴다(복습에서 코드 교체 강을 다른 키로 풀 때).
+ * 음표가 있는 강은 설명이 C 장조 음 이름에 묶여 있으므로 옮기지 않는다.
+ */
+export function createBasicLessonProject(lessonId: string, keyRoot = 0): SongProject {
   const lesson = getBasicLessonById(lessonId);
   const init = lesson.initialProject;
   const base = createDefaultProject();
@@ -184,6 +188,7 @@ export function createBasicLessonProject(lessonId: string): SongProject {
 
   return {
     ...base,
+    keyRoot,
     bars,
     bpm: init.bpm ?? base.bpm,
     mode: init.mode ?? base.mode,
@@ -439,5 +444,34 @@ export function applyEarCheck(
       revealed: state.attempts >= maxAttempts && !shown.passed,
       wrongBars,
     },
+  };
+}
+
+export interface BasicsReviewConfig {
+  keyRoots: number[];
+  earCheckAttempts: number;
+}
+
+/** 복습에서 다른 키로 옮겨 풀 수 있는 강인지(도수로만 채점하는 코드 교체 강). */
+export function canTransposeForReview(lesson: BasicLessonDefinition): boolean {
+  return lesson.workspaceKind === 'chord_swap';
+}
+
+/** 복습할 키. 옮길 수 없는 강은 C(0)를 그대로 쓴다. */
+export function pickReviewKeyRoot(lesson: BasicLessonDefinition, config: BasicsReviewConfig, rand = Math.random): number {
+  if (!canTransposeForReview(lesson) || config.keyRoots.length === 0) return 0;
+  return config.keyRoots[Math.floor(rand() * config.keyRoots.length) % config.keyRoots.length];
+}
+
+/**
+ * 복습용 강 정의. 같은 문제를 다시 외워 풀지 않도록 도움을 걷어 낸다:
+ * 음 고르기 강은 라벨을 숨기고 '정답 확인'으로만 채점한다.
+ */
+export function buildReviewLesson(lesson: BasicLessonDefinition, config: BasicsReviewConfig): BasicLessonDefinition {
+  if (lesson.workspaceKind !== 'chord_tone_pick') return lesson;
+  return {
+    ...lesson,
+    hidePickLabels: true,
+    earCheckAttempts: lesson.earCheckAttempts ?? config.earCheckAttempts,
   };
 }

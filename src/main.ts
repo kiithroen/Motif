@@ -32,10 +32,12 @@ import {
   type EarCheckView,
   compileCompareDemo,
   applyEarCheck,
+  buildReviewLesson,
   createBasicLessonProject,
   evaluateBasicLesson,
   getBasicLessonById,
   melodySignature,
+  pickReviewKeyRoot,
   usesEarCheck,
 } from './core/basics';
 import {
@@ -170,6 +172,8 @@ function init(): void {
   let showBasicsHint = false;
   /** 기초 강의를 마지막으로 그렸을 때의 통과 여부. 이번 편집으로 막 통과했는지 가려 완료 배너를 보여 준다. */
   let basicsPassState: { lessonId: string; passed: boolean } | null = null;
+  /** 랜덤 복습으로 연 강. 코드 교체 강은 keyRoot 로 옮겨 푼다. */
+  let basicsReview: { lessonId: string; keyRoot: number } | null = null;
   let earCheckState: { lessonId: string; attempts: number; submittedSignature: string | null } = {
     lessonId: '',
     attempts: 0,
@@ -381,6 +385,7 @@ function init(): void {
     songLibraryUiState.confirmDeleteSlotId = null;
     if (mode === 'basics') {
       basicsScreen = 'map';
+      basicsReview = null;
       loadWorkspaceProject(createBasicLessonProject(basicsProgress.activeLessonId));
     } else if (isMissionMode(mode)) {
       missionTracks[mode].screen = 'map';
@@ -390,7 +395,10 @@ function init(): void {
     }
   }
 
-  function selectBasicLesson(lessonId: string): void {
+  function selectBasicLesson(lessonId: string, review = false): void {
+    basicsReview = review
+      ? { lessonId, keyRoot: pickReviewKeyRoot(getBasicLessonById(lessonId), PRESETS.basicsReview) }
+      : null;
     basicsProgress = { ...basicsProgress, activeLessonId: lessonId };
     saveProgress(BASICS_STORAGE_KEY, basicsProgress);
     basicsScreen = 'lesson';
@@ -401,7 +409,26 @@ function init(): void {
       appMode = 'basics';
       saveMode('basics');
     }
-    loadWorkspaceProject(createBasicLessonProject(lessonId));
+    loadWorkspaceProject(createBasicLessonProject(lessonId, basicsReview?.keyRoot ?? 0));
+  }
+
+  /** 강을 처음 열었을 때의 곡을 한 번 들려준다(완료 후 내 곡과 비교 청취). */
+  function playInitialProject(initial: SongProject): void {
+    const initialCompiled = compileSong(initial, chordView);
+    transport.playOncePreview(initialCompiled, initial.bpm, initial.melodyInstrument, playbackMutes(), chordView);
+    renderTopControls();
+    if (appMode === 'basics') updateBasicsPlayButton(basicsRootEl, true);
+    updateMobileDockPlayState();
+  }
+
+  /** 지금 내 곡을 처음부터 들려준다. 미리 듣기로 바뀐 템포·음색을 내 곡 설정으로 되돌린 뒤 재생한다. */
+  function playCurrentProjectFromStart(): void {
+    transport.updateSong(compiled, project.bpm, project.melodyInstrument, playbackMutes(), chordView, volumes);
+    transport.seekToBar(0);
+    transport.start(true);
+    renderTopControls();
+    if (appMode === 'basics') updateBasicsPlayButton(basicsRootEl, true);
+    updateMobileDockPlayState();
   }
 
   function reviewRandomCompletedBasic(): void {
@@ -409,7 +436,7 @@ function init(): void {
     if (done.length === 0) return;
     const pool = done.length > 1 ? done.filter((id) => id !== basicsProgress.activeLessonId) : done;
     const picked = pool[Math.floor(Math.random() * pool.length)] ?? done[0];
-    selectBasicLesson(picked);
+    selectBasicLesson(picked, true);
   }
 
   function selectMissionLesson(mode: MissionMode, lessonId: string): void {
@@ -1284,6 +1311,14 @@ function init(): void {
           if (nextLesson) selectMissionLesson(mode, nextLesson.id);
         },
         onExitToFree: () => switchMode('free'),
+        onPlayInitial: () => {
+          if (soloMutes) applySoloMutes(null);
+          playInitialProject(createLessonProject(lesson.id));
+        },
+        onPlayMine: () => {
+          if (soloMutes) applySoloMutes(null);
+          playCurrentProjectFromStart();
+        },
         onSendToFree:
           mode === 'genre'
             ? () => {
@@ -1341,7 +1376,9 @@ function init(): void {
       return;
     }
 
-    const lesson = getBasicLessonById(basicsProgress.activeLessonId);
+    const baseLesson = getBasicLessonById(basicsProgress.activeLessonId);
+    const review = basicsReview?.lessonId === baseLesson.id ? basicsReview : null;
+    const lesson = review ? buildReviewLesson(baseLesson, PRESETS.basicsReview) : baseLesson;
     const rawEvaluation = evaluateBasicLesson(lesson.id, project, compiled, report);
     let evaluation = rawEvaluation;
     let earCheckView: EarCheckView | undefined;
@@ -1383,6 +1420,7 @@ function init(): void {
         chordView,
         loopRange,
         earCheck: earCheckView,
+        review: review ? { keyLabel: review.keyRoot !== 0 ? keyName(review.keyRoot, project.mode) : null } : undefined,
       },
       {
         onBackToMap: () => {
@@ -1431,10 +1469,13 @@ function init(): void {
           };
           renderBasicsMode();
         },
+        onPlayInitial: () => playInitialProject(createBasicLessonProject(lesson.id, review?.keyRoot ?? 0)),
+        onPlayMine: playCurrentProjectFromStart,
+        onReviewAnother: reviewRandomCompletedBasic,
         onReset: () => {
           showBasicsHint = false;
           selectedPickBar = 0;
-          loadWorkspaceProject(createBasicLessonProject(lesson.id));
+          loadWorkspaceProject(createBasicLessonProject(lesson.id, review?.keyRoot ?? 0));
         },
         onSelectDuration: (steps) => {
           selectedDuration = steps;

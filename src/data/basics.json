@@ -1210,25 +1210,25 @@
         "type": "bar_chord_degree",
         "barIndex": 0,
         "degree": "I",
-        "labelKo": "1마디: 집 C (I) 유지하기"
+        "labelKo": "1마디: 집 (I) 유지하기"
       },
       {
         "type": "bar_chord_degree",
         "barIndex": 1,
         "degree": "IV",
-        "labelKo": "2마디: 산책 F (IV) 선택하기"
+        "labelKo": "2마디: 산책 (IV) 선택하기"
       },
       {
         "type": "bar_chord_degree",
         "barIndex": 2,
         "degree": "V7",
-        "labelKo": "3마디: 긴장 G7 (V7) 선택하기"
+        "labelKo": "3마디: 긴장 (V7) 선택하기"
       },
       {
         "type": "bar_chord_degree",
         "barIndex": 3,
         "degree": "I",
-        "labelKo": "4마디: 귀환 C (I) 유지하기"
+        "labelKo": "4마디: 귀환 (I) 유지하기"
       }
     ]
   },
@@ -1321,13 +1321,13 @@
         "type": "bar_chord_in",
         "barIndex": 0,
         "allowedDegrees": ["vi", "iii"],
-        "labelKo": "1마디 코드를 '집' 계열 대리화음(Am · Em)으로 바꾸기"
+        "labelKo": "1마디 코드를 '집' 계열 대리화음(vi · iii)으로 바꾸기"
       },
       {
         "type": "bar_chord_degree",
         "barIndex": 3,
         "degree": "iv",
-        "labelKo": "4마디 코드를 차용화음 Fm (iv)로 바꾸기"
+        "labelKo": "4마디 코드를 차용화음 iv 로 바꾸기"
       }
     ]
   },

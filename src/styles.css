@@ -2193,6 +2193,21 @@ input[type='range'] {
   gap: 10px;
 }
 
+.review-notice {
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(167, 139, 250, 0.5);
+  background: rgba(167, 139, 250, 0.1);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.review-notice strong {
+  margin-right: 6px;
+  color: #c4b5fd;
+}
+
 .ear-check-box {
   display: flex;
   align-items: center;

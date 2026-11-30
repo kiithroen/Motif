@@ -3,14 +3,17 @@ import { analyzeSong } from '../src/core/analyzer';
 import {
   BASIC_LESSONS,
   applyEarCheck,
+  buildReviewLesson,
   compileCompareDemo,
   createBasicLessonProject,
   evaluateBasicLesson,
   getBasicLessonById,
   getBasicUnits,
   melodySignature,
+  pickReviewKeyRoot,
   usesEarCheck,
 } from '../src/core/basics';
+import { PRESETS } from '../src/core/model';
 import { compileSong } from '../src/core/compiler';
 
 describe('Basics 14-lesson curriculum (4 units: 4+3+4+3)', () => {
@@ -234,5 +237,27 @@ describe('Basics 14-lesson curriculum (4 units: 4+3+4+3)', () => {
     // 기회를 다 쓰면 구성음을 보여 준다(통과 전까지).
     expect(run(partial, max, melodySignature(partial)).view.revealed).toBe(true);
     expect(run(solved, max, melodySignature(solved)).view.revealed).toBe(false);
+  });
+
+  it('reviews completed lessons with less scaffolding: blind picking and chord swaps in another key', () => {
+    const cfg = PRESETS.basicsReview;
+    // 음 고르기 강은 복습에서 귀로만 풀고 '정답 확인'으로 채점한다.
+    const pickReview = buildReviewLesson(getBasicLessonById('c1_chord_clash'), cfg);
+    expect(pickReview.hidePickLabels).toBe(true);
+    expect(usesEarCheck(pickReview)).toBe(true);
+    // 음표가 있는 강은 설명이 C 장조 음 이름에 묶여 있어 옮기지 않는다.
+    expect(pickReviewKeyRoot(getBasicLessonById('c2_skeleton'), cfg, () => 0.5)).toBe(0);
+
+    // 코드 교체 강은 다른 키로 옮겨도 도수로 채점되어 그대로 풀린다.
+    const swap = getBasicLessonById('b12_harmonic_function');
+    const keyRoot = pickReviewKeyRoot(swap, cfg, () => 0);
+    expect(cfg.keyRoots).toContain(keyRoot);
+    expect(keyRoot).not.toBe(0);
+    const moved = createBasicLessonProject(swap.id, keyRoot);
+    expect(moved.keyRoot).toBe(keyRoot);
+    expect(evaluateBasicLesson(swap.id, moved).passed).toBe(false);
+    moved.chain.chords[1].degree = 'IV';
+    moved.chain.chords[2].degree = 'V7';
+    expect(evaluateBasicLesson(swap.id, moved).passed).toBe(true);
   });
 });

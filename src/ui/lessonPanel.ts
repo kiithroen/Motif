@@ -51,6 +51,10 @@ export interface LessonPanelCallbacks {
   onResetLesson: () => void;
   onExitToFree: () => void;
   onSendToFree?: () => void;
+  /** 완료 배너: 강을 처음 열었을 때의 곡을 한 번 들려준다. */
+  onPlayInitial?: () => void;
+  /** 완료 배너: 지금 내 곡을 처음부터 들려준다. */
+  onPlayMine?: () => void;
   onEarQuizSolo?: (track: TrackKey | null) => void;
   onEarQuizAsk?: () => void;
   onEarQuizAnswer?: (track: TrackKey) => void;
@@ -254,8 +258,12 @@ export function renderLessonBanner(
   const passedBarHtml = evaluation.passed
     ? `
       <div class="lesson-passed-bar">
-        <span><strong>${noun} 완료!</strong> 이제 귀로 비교 재생해 보거나 다음 단계로 넘어가자.</span>
-        <div class="controls-row">${finishButtonHtml}</div>
+        <span><strong>${noun} 완료!</strong> 처음 상태와 내 곡을 번갈아 들으며 무엇이 달라졌는지 귀로 확인해 보자.</span>
+        <div class="controls-row">
+          <button class="btn" id="btn-lesson-play-initial" type="button">▶ 처음 상태 듣기</button>
+          <button class="btn" id="btn-lesson-play-mine" type="button">▶ 내 곡 듣기</button>
+          ${finishButtonHtml}
+        </div>
       </div>
     `
     : '';
@@ -301,6 +309,8 @@ export function renderLessonBanner(
   container.querySelector('#btn-lesson-hint')?.addEventListener('click', callbacks.onToggleHint);
   container.querySelector('#btn-lesson-reset')?.addEventListener('click', callbacks.onResetLesson);
   container.querySelector('#btn-lesson-finish')?.addEventListener('click', callbacks.onExitToFree);
+  container.querySelector('#btn-lesson-play-initial')?.addEventListener('click', () => callbacks.onPlayInitial?.());
+  container.querySelector('#btn-lesson-play-mine')?.addEventListener('click', () => callbacks.onPlayMine?.());
   if (callbacks.onSendToFree) {
     const send = callbacks.onSendToFree;
     container.querySelector('#btn-lesson-send-free')?.addEventListener('click', send);

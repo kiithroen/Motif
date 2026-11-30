@@ -297,6 +297,8 @@ export interface PresetsData {
     maxSameDurationRatio: number;
   };
   playback: PlaybackPresets;
+  /** 기초 강의 랜덤 복습: 코드 교체 강을 옮길 키 후보와, 음 고르기 강을 귀로만 풀 때의 확인 기회 수. */
+  basicsReview: { keyRoots: number[]; earCheckAttempts: number };
   library: LibraryPresets;
   pianoRoll: PianoRollPresets;
   drums: DrumPresets;

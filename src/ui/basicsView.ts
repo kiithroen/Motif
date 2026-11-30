@@ -41,6 +41,8 @@ export interface BasicsViewState {
   loopRange?: LoopBarRange | null;
   /** '정답 확인'으로 채점하는 귀 훈련 강의 상태. */
   earCheck?: EarCheckView;
+  /** 랜덤 복습으로 연 강이면 값이 있다. keyLabel 은 다른 키로 옮겼을 때의 조 이름이다. */
+  review?: { keyLabel: string | null };
 }
 
 export interface BasicsViewCallbacks {
@@ -63,6 +65,11 @@ export interface BasicsViewCallbacks {
   onSeekBar?: (barIdx: number) => void;
   onLoopRangeChange?: (range: LoopBarRange | null) => void;
   onSubmitEarCheck?: () => void;
+  /** 완료 배너: 강을 처음 열었을 때의 곡을 한 번 들려준다. */
+  onPlayInitial?: () => void;
+  /** 완료 배너: 지금 내 곡을 처음부터 들려준다. */
+  onPlayMine?: () => void;
+  onReviewAnother?: () => void;
 }
 
 const SOLFEGE_KEYS = [
@@ -86,6 +93,14 @@ const CHORD_SWAP_DEGREES: DegreeSymbol[] = ['I', 'ii', 'iii', 'IV', 'iv', 'V', '
 
 function chordSwapLabel(degree: DegreeSymbol, keyRoot: number, mode: SongProject['mode']): string {
   return `${resolveChord(degree, keyRoot, mode).baseSymbol} (${degreeLabel(degree, mode)})`;
+}
+
+function renderReviewNotice(review: BasicsViewState['review']): string {
+  if (!review) return '';
+  const keyText = review.keyLabel
+    ? ` 이번엔 ${review.keyLabel} 장조로 옮겼다. 코드 이름 대신 도수(I·IV·V7 같은 로마 숫자)로 생각하면 키가 바뀌어도 그대로 풀린다.`
+    : '';
+  return `<div class="review-notice"><strong>복습 모드</strong> 힌트 없이 다시 풀어 보자.${keyText}</div>`;
 }
 
 function renderEarCheckBox(view: EarCheckView | undefined, perBar: boolean): string {
@@ -385,6 +400,8 @@ export function renderBasicsView(
 ): void {
   const isFirstLesson = lesson.order <= 1;
   const isLastLesson = lesson.order >= BASIC_LESSONS.length;
+  const isReview = Boolean(state.review);
+  const showHint = state.showHint && !isReview;
   const targetPickBars = lesson.pickBars ?? [0, 1];
   const activePickBar = targetPickBars.includes(state.selectedPickBar)
     ? state.selectedPickBar
@@ -457,7 +474,7 @@ export function renderBasicsView(
       activePickBar,
       state.chordView,
       Boolean(lesson.hidePickLabels) && !state.earCheck?.revealed,
-      state.showHint || Boolean(state.earCheck?.revealed)
+      showHint || Boolean(state.earCheck?.revealed)
     );
   } else if (lesson.workspaceKind === 'chord_swap') {
     workspaceHtml = renderChordSwapBody(project, compiled, state.chordView);
@@ -470,10 +487,14 @@ export function renderBasicsView(
   const passedBarHtml = evaluation.passed
     ? `
       <div class="lesson-passed-bar">
-        <span><strong>완료!</strong> 내 곡 들어보기로 소리를 확인하고 다음 단계로 넘어가자.</span>
+        <span><strong>${isReview ? '복습 완료!' : '완료!'}</strong> 처음 상태와 내 곡을 번갈아 들으며 무엇이 달라졌는지 귀로 확인해 보자.</span>
         <div class="controls-row">
+          <button class="btn" id="btn-basics-play-initial" type="button">▶ 처음 상태 듣기</button>
+          <button class="btn" id="btn-basics-play-mine" type="button">▶ 내 곡 듣기</button>
           ${
-            isLastLesson
+            isReview
+              ? `<button class="btn btn-primary" id="btn-basics-review-another" type="button">다른 강 복습하기 →</button>`
+              : isLastLesson
               ? `
                 <button class="btn" id="btn-basics-open-free" type="button">이 편곡을 자유 스케치에서 다듬기 →</button>
                 <button class="btn btn-primary" id="btn-basics-missions" type="button">실전 미션으로 넘어가기 →</button>
@@ -501,6 +522,7 @@ export function renderBasicsView(
         </div>
       </div>
 
+      ${renderReviewNotice(state.review)}
       <article class="learn-card">
         <div class="learn-header">
           <h1 class="learn-title">${lesson.order}. ${lesson.titleKo}</h1>
@@ -529,7 +551,7 @@ export function renderBasicsView(
                 ${state.isPlaying ? '■ 정지' : '▶ 내 곡 들어보기'}<span class="kb-hint"> (Space)</span>
               </button>
               <button class="btn" id="btn-basics-undo" type="button"${state.canUndo ? '' : ' disabled'}>↩ 되돌리기</button>
-              <button class="btn" id="btn-basics-hint" type="button">${state.showHint ? '힌트 숨기기' : '힌트 보기'}</button>
+              ${isReview ? '' : `<button class="btn" id="btn-basics-hint" type="button">${showHint ? '힌트 숨기기' : '힌트 보기'}</button>`}
               <button class="btn" id="btn-basics-reset" type="button">초기화</button>
               ${
                 lesson.workspaceKind === 'classic_arrange'
@@ -542,7 +564,7 @@ export function renderBasicsView(
           ${renderEarCheckBox(state.earCheck, Boolean(lesson.pickBars && lesson.workspaceKind === 'chord_tone_pick'))}
           <div class="learn-checklist-box">
             <ul class="lesson-checklist">${checklistHtml}</ul>
-            ${state.showHint ? `<div class="lesson-hint"><strong>힌트:</strong> ${lesson.hintKo}</div>` : ''}
+            ${showHint ? `<div class="lesson-hint"><strong>힌트:</strong> ${lesson.hintKo}</div>` : ''}
           </div>
 
           ${workspaceHtml}
@@ -585,6 +607,9 @@ export function renderBasicsView(
   container.querySelector('#btn-basics-hint')?.addEventListener('click', callbacks.onToggleHint);
   container.querySelector('#btn-basics-reset')?.addEventListener('click', callbacks.onReset);
   container.querySelector('#btn-ear-check')?.addEventListener('click', () => callbacks.onSubmitEarCheck?.());
+  container.querySelector('#btn-basics-play-initial')?.addEventListener('click', () => callbacks.onPlayInitial?.());
+  container.querySelector('#btn-basics-play-mine')?.addEventListener('click', () => callbacks.onPlayMine?.());
+  container.querySelector('#btn-basics-review-another')?.addEventListener('click', () => callbacks.onReviewAnother?.());
   container.querySelector('#btn-basics-missions')?.addEventListener('click', callbacks.onGoToMissions);
   container.querySelector('#btn-basics-open-free')?.addEventListener('click', callbacks.onOpenInFreeSketch);
   container.querySelector('#btn-basics-to-free')?.addEventListener('click', callbacks.onOpenInFreeSketch);
