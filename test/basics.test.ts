@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { analyzeSong } from '../src/core/analyzer';
 import {
   BASIC_LESSONS,
   compileCompareDemo,
   createBasicLessonProject,
   evaluateBasicLesson,
+  getBasicLessonById,
   getBasicUnits,
 } from '../src/core/basics';
+import { compileSong } from '../src/core/compiler';
 
 describe('Basics 14-lesson curriculum (4 units: 4+3+4+3)', () => {
   it('organizes 14 lessons into 4 units, starts every lesson unsolved, and compiles all demos', () => {
@@ -85,7 +88,7 @@ describe('Basics 14-lesson curriculum (4 units: 4+3+4+3)', () => {
     l6.bakedMelody.push({ id: 'p3', midi: 71, step: 26, duration: 2, velocity: 0.75 });
     expect(evaluateBasicLesson('c3_passing_step', l6).passed).toBe(true);
 
-    // 7강: 모차르트 작은 별 3마디 계단 하강 채우기 (min_notes_in_bar)
+    // 7강: 작은 별 3마디 계단 하강 채우기 (min_notes_in_bar)
     const l7 = createBasicLessonProject('b07_twinkle_leap');
     l7.bakedMelody.push({ id: 'tw_8', midi: 65, step: 32, duration: 4, velocity: 0.82 });
     expect(evaluateBasicLesson('b07_twinkle_leap', l7).passed).toBe(false);
@@ -138,7 +141,7 @@ describe('Basics 14-lesson curriculum (4 units: 4+3+4+3)', () => {
     l12.chain.chords[2].degree = 'V7';
     expect(evaluateBasicLesson('b12_harmonic_function', l12).passed).toBe(true);
 
-    // 13강: 마이너 시작 + 대리화음 iv
+    // 13강: 대리화음 vi 시작 + 차용화음 iv
     const l13 = createBasicLessonProject('c6_chord_color');
     l13.chain.chords[0].degree = 'vi';
     expect(evaluateBasicLesson('c6_chord_color', l13).passed).toBe(false);
@@ -151,5 +154,44 @@ describe('Basics 14-lesson curriculum (4 units: 4+3+4+3)', () => {
     expect(evaluateBasicLesson('c7_canon_graduation', l14).passed).toBe(false);
     l14.bakedMelody[0] = { ...l14.bakedMelody[0], duration: 4 };
     expect(evaluateBasicLesson('c7_canon_graduation', l14).passed).toBe(true);
+  });
+
+  it('keeps classical examples harmonically faithful (chord tones under the melody, real cadences, stepwise Canon bass)', () => {
+    // 작은 별·환희의 송가 완성 예시(B)는 멜로디에 충돌음이 없고 마디 첫 박은 코드톤이다.
+    // 작은 별은 화음이 2박마다 바뀌므로 3박 음도 코드톤이어야 한다.
+    for (const [id, strongStep] of [
+      ['b07_twinkle_leap', 8],
+      ['c5_ode_cadence', 16],
+    ] as const) {
+      const compiled = compileCompareDemo(getBasicLessonById(id).compareDemos[1]);
+      expect(compiled.melody.filter((n) => n.role === 'clash'), `${id} demo B clash`).toHaveLength(0);
+      const offStrong = compiled.melody.filter((n) => n.step % strongStep === 0 && n.role !== 'chord_tone');
+      expect(offStrong.map((n) => n.step), `${id} strong-beat chord tones`).toEqual([]);
+    }
+
+    // 환희의 송가: 과제 곡은 V→I 로 돌아온 4마디에서 끝음만 열려 있고, 그 밖에는 충돌이 없다.
+    const ode = createBasicLessonProject('c5_ode_cadence');
+    const odeCompiled = compileSong(ode);
+    expect(odeCompiled.melody.filter((n) => n.role === 'clash')).toHaveLength(0);
+    expect(odeCompiled.resolvedChords[3].degree).toBe('V');
+    expect(odeCompiled.resolvedHalfChords[3]?.degree).toBe('I');
+    expect(analyzeSong(odeCompiled, ode).issues.some((i) => i.kind === 'weak_cadence')).toBe(true);
+    // 질문(A)은 V 에서 멈춘다.
+    const question = getBasicLessonById('c5_ode_cadence').compareDemos[0];
+    expect(compileCompareDemo(question).resolvedHalfChords[3]?.degree).toBe('V');
+
+    // 캐논: 1~6마디 베이스가 한 계단(1~2반음)씩 내려간다.
+    const canon = compileSong(createBasicLessonProject('c7_canon_graduation'));
+    const bassPcs = canon.resolvedChords.map((c) => ((c.bassMidi % 12) + 12) % 12);
+    for (let bar = 1; bar < 6; bar++) {
+      const down = (bassPcs[bar - 1] - bassPcs[bar] + 12) % 12;
+      expect(down === 1 || down === 2, `canon bass bar ${bar + 1}`).toBe(true);
+    }
+
+    // 13강: 대리화음은 같은 '집' 계열만 인정한다(Dm 은 '산책' 계열).
+    const l13 = createBasicLessonProject('c6_chord_color');
+    l13.chain.chords[0].degree = 'ii';
+    l13.chain.chords[3].degree = 'iv';
+    expect(evaluateBasicLesson('c6_chord_color', l13).passed).toBe(false);
   });
 });

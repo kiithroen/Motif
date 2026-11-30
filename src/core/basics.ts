@@ -3,6 +3,7 @@ import { type DiagnosisReport, type IssueKind, analyzeSong } from './analyzer';
 import { type CompiledSong, compileSong } from './compiler';
 import {
   type ChordInstrument,
+  type ChordSlot,
   type L1Blocks,
   type NoteEvent,
   type SongProject,
@@ -10,7 +11,13 @@ import {
   buildDefaultModifiers,
   createDefaultProject,
 } from './model';
-import { type DegreeSymbol, type ScaleMode, getScalePitchClasses, wrapPc } from './theory';
+import {
+  type ChordInversion,
+  type DegreeSymbol,
+  type ScaleMode,
+  getScalePitchClasses,
+  wrapPc,
+} from './theory';
 
 export type BasicLessonWorkspaceKind = 'chord_tone_pick' | 'piano_roll' | 'chord_swap' | 'classic_arrange';
 export type BasicLessonKindTag = '개념' | '반복' | '클래식' | '종합';
@@ -32,6 +39,23 @@ export type BasicLessonRule =
   | { type: 'groove_not'; disallowedId: string; labelKo: string }
   | { type: 'arrangement_changed'; labelKo: string };
 
+/**
+ * 강 데이터의 마디 화음. 도수 문자열 하나(근음 위치, 마디 전체) 또는
+ * 전위·마디 후반 화음(3·4박)을 함께 적은 객체다.
+ */
+export type LessonChordSpec =
+  | DegreeSymbol
+  | { degree: DegreeSymbol; inversion?: ChordInversion; halfDegree?: DegreeSymbol; halfInversion?: ChordInversion };
+
+export function chordSpecToSlot(spec: LessonChordSpec, bar: number): ChordSlot {
+  if (typeof spec === 'string') return { bar, degree: spec };
+  const slot: ChordSlot = { bar, degree: spec.degree };
+  if (spec.inversion) slot.inversion = spec.inversion;
+  if (spec.halfDegree) slot.halfDegree = spec.halfDegree;
+  if (spec.halfInversion) slot.halfInversion = spec.halfInversion;
+  return slot;
+}
+
 export interface CompareDemo {
   id: string;
   labelKo: string;
@@ -41,7 +65,7 @@ export interface CompareDemo {
   bpm: number;
   mode: ScaleMode;
   grooveId: string;
-  chords: DegreeSymbol[];
+  chords: LessonChordSpec[];
   melody: NoteEvent[];
 }
 
@@ -62,7 +86,7 @@ export interface BasicLessonInitialProject {
   mode?: ScaleMode;
   grooveId?: string;
   progressionId?: string;
-  chordOverrides?: DegreeSymbol[];
+  chordOverrides?: LessonChordSpec[];
   baked?: boolean;
   bakedMelody?: NoteEvent[];
 }
@@ -150,7 +174,7 @@ export function createBasicLessonProject(lessonId: string): SongProject {
   };
 
   const chords = init.chordOverrides
-    ? init.chordOverrides.slice(0, bars).map((degree, bar) => ({ bar, degree }))
+    ? init.chordOverrides.slice(0, bars).map((spec, bar) => chordSpecToSlot(spec, bar))
     : buildChordsFromProgression(blocks.progressionId, bars);
 
   return {
@@ -176,10 +200,9 @@ export function compileCompareDemo(
 ): CompiledSong {
   const base = createDefaultProject();
   const fullBars: 4 | 8 = demo.chords.length > 4 ? 8 : 4;
-  const paddedChords = Array.from({ length: fullBars }, (_, bar) => ({
-    bar,
-    degree: demo.chords[bar % demo.chords.length] ?? 'I',
-  }));
+  const paddedChords = Array.from({ length: fullBars }, (_, bar) =>
+    chordSpecToSlot(demo.chords[bar % demo.chords.length] ?? 'I', bar)
+  );
 
   const proj: SongProject = {
     ...base,
