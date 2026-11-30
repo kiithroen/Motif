@@ -19,6 +19,8 @@ export interface ResolvedChord {
   rootName: string;
   /** 화면에 보일 로마 숫자(단조에서는 i·♭VI 처럼 실제 화음에 맞춘 표기). */
   romanLabel: string;
+  /** 이 화음이 속한 조의 조표가 플랫 계열인지. 구성음 이름을 적을 때 쓴다. */
+  usesFlats: boolean;
   quality: ChordQuality;
   extension: ChordExtension;
   inversion: ChordInversion;
@@ -246,6 +248,7 @@ export function resolveChord(
     rootPc,
     rootName,
     romanLabel: degreeLabel(degree, mode),
+    usesFlats: flats,
     quality,
     extension,
     inversion: clampedInversion,

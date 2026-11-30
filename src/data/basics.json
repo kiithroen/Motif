@@ -341,6 +341,16 @@
       {
         "headingKo": "삭제 후 재입력도 가능하다",
         "bodyKo": "음표를 더블클릭(또는 우클릭)으로 지우고 새 칸에 찍어도 되고, 본체를 드래그해 한 칸씩 옮겨도 된다."
+      },
+      {
+        "headingKo": "음 이름 옆 숫자는 옥타브",
+        "bodyKo": "'도4'의 4는 몇 번째 옥타브인지를 뜻한다. 피아노 한가운데 도가 도4(C4)이고, 한 옥타브 위 도는 도5(C5)다. 미4와 미5처럼 숫자만 다르면 높이만 다른 같은 이름의 음이다.",
+        "chips": ["도4 = 가운데 도 (C4)", "도5 = 한 옥타브 위 도"]
+      },
+      {
+        "headingKo": "음 사이 거리 세기: 칸과 '도'",
+        "bodyKo": "피아노롤 한 칸은 반음 하나다. 음악에서는 거리를 '도'로도 센다. 출발음을 1도로 치고 음계 음을 하나씩 세어 도착음이 몇 번째인지 보면 된다. 「작은 별」 첫머리의 도→솔 도약이 바로 5도다.",
+        "chips": ["도→레 = 2도 (2칸)", "도→미 = 3도 (4칸)", "도→솔 = 5도 (7칸)", "도→높은 도 = 8도 (12칸)"]
       }
     ],
     "workspaceKind": "piano_roll",
@@ -379,11 +389,109 @@
     ]
   },
   {
-    "id": "c2_skeleton",
+    "id": "b08_meter_beats",
     "order": 5,
     "unitId": "u2",
-    "unitTitleKo": "유닛 2. 멜로디 뼈대 · 계단 연결과 도약",
-    "unitDescKo": "빈 반주 위에 코드톤 뼈대를 세우고 계단 연결음·긴장음·도약 보상 원리를 익힌다.",
+    "unitTitleKo": "유닛 2. 박자와 멜로디 뼈대 · 계단 연결과 도약",
+    "unitDescKo": "4/4박자의 강박·약박을 먼저 느끼고, 빈 반주 위에 코드톤 뼈대를 세워 계단 연결음·긴장음·도약 보상 원리를 익힌다.",
+    "kindTagKo": "개념",
+    "unlockedConceptKo": "4/4박자 강박(1·3박)과 약박(2·4박)",
+    "categoryKo": "기초 원리",
+    "titleKo": "4/4박자 강박(1·3박)과 약박(2·4박) 귀로 느끼기",
+    "subtitleKo": "피아노롤 한 마디가 왜 4개의 큰 박자로 나뉘는지, 드럼 킥(1·3박)과 스네어(2·4박)에 맞춰 체감해 보자.",
+    "compareDemos": [
+      {
+        "id": "demo_b08_one",
+        "labelKo": "A. 1박자에만 음을 두었을 때",
+        "badgeKo": "1박 중심",
+        "tone": "neutral",
+        "descKo": "각 마디 맨 앞 1박자만 울려 마디 사이가 텅 비어 들린다.",
+        "bpm": 92,
+        "mode": "major",
+        "grooveId": "strum_8beat",
+        "chords": ["I", "V", "vi", "IV"],
+        "melody": [
+          { "id": "d8a_1", "midi": 64, "step": 0, "duration": 4, "velocity": 0.84 },
+          { "id": "d8a_2", "midi": 67, "step": 16, "duration": 4, "velocity": 0.84 },
+          { "id": "d8a_3", "midi": 69, "step": 32, "duration": 4, "velocity": 0.84 },
+          { "id": "d8a_4", "midi": 65, "step": 48, "duration": 4, "velocity": 0.84 }
+        ]
+      },
+      {
+        "id": "demo_b08_pulse",
+        "labelKo": "B. 1박 + 3박(강박)에 코드톤을 세웠을 때",
+        "badgeKo": "1·3박 맥박",
+        "tone": "good",
+        "descKo": "마디의 정중앙(3박, 9번째 칸)에 코드톤을 하나 더 두면 드럼 킥과 함께 리듬이 살아난다.",
+        "bpm": 92,
+        "mode": "major",
+        "grooveId": "strum_8beat",
+        "chords": ["I", "V", "vi", "IV"],
+        "melody": [
+          { "id": "d8b_1", "midi": 64, "step": 0, "duration": 4, "velocity": 0.84 },
+          { "id": "d8b_2", "midi": 67, "step": 8, "duration": 4, "velocity": 0.82 },
+          { "id": "d8b_3", "midi": 67, "step": 16, "duration": 4, "velocity": 0.84 },
+          { "id": "d8b_4", "midi": 71, "step": 24, "duration": 4, "velocity": 0.82 },
+          { "id": "d8b_5", "midi": 69, "step": 32, "duration": 4, "velocity": 0.84 },
+          { "id": "d8b_6", "midi": 72, "step": 40, "duration": 4, "velocity": 0.82 },
+          { "id": "d8b_7", "midi": 65, "step": 48, "duration": 4, "velocity": 0.84 },
+          { "id": "d8b_8", "midi": 69, "step": 56, "duration": 4, "velocity": 0.82 }
+        ]
+      }
+    ],
+    "theoryPoints": [
+      {
+        "headingKo": "한 마디 = 4박 (16칸 = 4칸 × 4박)",
+        "bodyKo": "1박(1번째 칸)과 3박(9번째 칸)이 묵직한 강박이고, 그 사이 2박(5번째 칸)과 4박(13번째 칸)이 스네어가 떨어지는 약박이다.",
+        "chips": ["강박 = 1·3박", "약박 = 2·4박"]
+      },
+      {
+        "headingKo": "강박에는 안정적인 코드톤을",
+        "bodyKo": "1박과 3박에 코드톤(초록 칸)을 두면 반주의 킥·베이스와 흔들림 없이 맞물린다."
+      }
+    ],
+    "workspaceKind": "piano_roll",
+    "showDurationPicker": false,
+    "goalSummaryKo": "1~4마디 첫 박자(1박)에 이미 놓인 4개 음표에 더해, 각 마디 정중앙(3박, 9번째 칸) 자리에 코드톤(초록 칸) 2개 이상을 추가해 보자.",
+    "hintKo": "각 마디의 가운데 세로선(3박 위치)에서 연한 초록색 칸을 골라 2마디 이상 찍어 주면 강박 6개 이상이 된다.",
+    "initialProject": {
+      "bars": 4,
+      "bpm": 92,
+      "mode": "major",
+      "grooveId": "strum_8beat",
+      "progressionId": "royal_pop",
+      "baked": true,
+      "bakedMelody": [
+        { "id": "b08_1", "midi": 64, "step": 0, "duration": 4, "velocity": 0.84, "origin": "base" },
+        { "id": "b08_2", "midi": 67, "step": 16, "duration": 4, "velocity": 0.84, "origin": "base" },
+        { "id": "b08_3", "midi": 69, "step": 32, "duration": 4, "velocity": 0.84, "origin": "base" },
+        { "id": "b08_4", "midi": 65, "step": 48, "duration": 4, "velocity": 0.84, "origin": "base" }
+      ]
+    },
+    "rules": [
+      {
+        "type": "bar_downbeat_chord_tones",
+        "bars": [0, 1, 2, 3],
+        "labelKo": "1~4마디 첫 박자 코드톤 유지하기"
+      },
+      {
+        "type": "min_strong_beat_notes",
+        "minCount": 6,
+        "labelKo": "1·3박 강박 자리에 코드톤 총 6개 이상 배치하기"
+      },
+      {
+        "type": "no_issue",
+        "issueKind": "clash",
+        "labelKo": "화음 충돌음 없이 유지하기"
+      }
+    ]
+  },
+  {
+    "id": "c2_skeleton",
+    "order": 6,
+    "unitId": "u2",
+    "unitTitleKo": "유닛 2. 박자와 멜로디 뼈대 · 계단 연결과 도약",
+    "unitDescKo": "4/4박자의 강박·약박을 먼저 느끼고, 빈 반주 위에 코드톤 뼈대를 세워 계단 연결음·긴장음·도약 보상 원리를 익힌다.",
     "kindTagKo": "개념",
     "unlockedConceptKo": "마디 첫 박자 뼈대 4음",
     "categoryKo": "기초 원리",
@@ -458,10 +566,10 @@
   },
   {
     "id": "c3_passing_step",
-    "order": 6,
+    "order": 7,
     "unitId": "u2",
-    "unitTitleKo": "유닛 2. 멜로디 뼈대 · 계단 연결과 도약",
-    "unitDescKo": "빈 반주 위에 코드톤 뼈대를 세우고 계단 연결음·긴장음·도약 보상 원리를 익힌다.",
+    "unitTitleKo": "유닛 2. 박자와 멜로디 뼈대 · 계단 연결과 도약",
+    "unitDescKo": "4/4박자의 강박·약박을 먼저 느끼고, 빈 반주 위에 코드톤 뼈대를 세워 계단 연결음·긴장음·도약 보상 원리를 익힌다.",
     "kindTagKo": "개념",
     "unlockedConceptKo": "계단 연결음과 세련된 긴장음(텐션)",
     "categoryKo": "기초 원리",
@@ -554,10 +662,10 @@
   },
   {
     "id": "b07_twinkle_leap",
-    "order": 7,
+    "order": 8,
     "unitId": "u2",
-    "unitTitleKo": "유닛 2. 멜로디 뼈대 · 계단 연결과 도약",
-    "unitDescKo": "빈 반주 위에 코드톤 뼈대를 세우고 계단 연결음·긴장음·도약 보상 원리를 익힌다.",
+    "unitTitleKo": "유닛 2. 박자와 멜로디 뼈대 · 계단 연결과 도약",
+    "unitDescKo": "4/4박자의 강박·약박을 먼저 느끼고, 빈 반주 위에 코드톤 뼈대를 세워 계단 연결음·긴장음·도약 보상 원리를 익힌다.",
     "kindTagKo": "클래식",
     "unlockedConceptKo": "5도 도약 뒤 계단 하강 보상",
     "categoryKo": "클래식 해부",
@@ -698,109 +806,11 @@
     ]
   },
   {
-    "id": "b08_meter_beats",
-    "order": 8,
-    "unitId": "u3",
-    "unitTitleKo": "유닛 3. 박자 · 리듬 · 쉼표와 종지",
-    "unitDescKo": "4/4박자의 강박·약박, 음표 길이와 쉼표, 당김음, 클래식 종지 원리를 익힌다.",
-    "kindTagKo": "개념",
-    "unlockedConceptKo": "4/4박자 강박(1·3박)과 약박(2·4박)",
-    "categoryKo": "기초 원리",
-    "titleKo": "4/4박자 강박(1·3박)과 약박(2·4박) 귀로 느끼기",
-    "subtitleKo": "피아노롤 한 마디가 왜 4개의 큰 박자로 나뉘는지, 드럼 킥(1·3박)과 스네어(2·4박)에 맞춰 체감해 보자.",
-    "compareDemos": [
-      {
-        "id": "demo_b08_one",
-        "labelKo": "A. 1박자에만 음을 두었을 때",
-        "badgeKo": "1박 중심",
-        "tone": "neutral",
-        "descKo": "각 마디 맨 앞 1박자만 울려 마디 사이가 텅 비어 들린다.",
-        "bpm": 92,
-        "mode": "major",
-        "grooveId": "strum_8beat",
-        "chords": ["I", "V", "vi", "IV"],
-        "melody": [
-          { "id": "d8a_1", "midi": 64, "step": 0, "duration": 4, "velocity": 0.84 },
-          { "id": "d8a_2", "midi": 67, "step": 16, "duration": 4, "velocity": 0.84 },
-          { "id": "d8a_3", "midi": 69, "step": 32, "duration": 4, "velocity": 0.84 },
-          { "id": "d8a_4", "midi": 65, "step": 48, "duration": 4, "velocity": 0.84 }
-        ]
-      },
-      {
-        "id": "demo_b08_pulse",
-        "labelKo": "B. 1박 + 3박(강박)에 코드톤을 세웠을 때",
-        "badgeKo": "1·3박 맥박",
-        "tone": "good",
-        "descKo": "마디의 정중앙(3박, 9번째 칸)에 코드톤을 하나 더 두면 드럼 킥과 함께 리듬이 살아난다.",
-        "bpm": 92,
-        "mode": "major",
-        "grooveId": "strum_8beat",
-        "chords": ["I", "V", "vi", "IV"],
-        "melody": [
-          { "id": "d8b_1", "midi": 64, "step": 0, "duration": 4, "velocity": 0.84 },
-          { "id": "d8b_2", "midi": 67, "step": 8, "duration": 4, "velocity": 0.82 },
-          { "id": "d8b_3", "midi": 67, "step": 16, "duration": 4, "velocity": 0.84 },
-          { "id": "d8b_4", "midi": 71, "step": 24, "duration": 4, "velocity": 0.82 },
-          { "id": "d8b_5", "midi": 69, "step": 32, "duration": 4, "velocity": 0.84 },
-          { "id": "d8b_6", "midi": 72, "step": 40, "duration": 4, "velocity": 0.82 },
-          { "id": "d8b_7", "midi": 65, "step": 48, "duration": 4, "velocity": 0.84 },
-          { "id": "d8b_8", "midi": 69, "step": 56, "duration": 4, "velocity": 0.82 }
-        ]
-      }
-    ],
-    "theoryPoints": [
-      {
-        "headingKo": "한 마디 = 4박 (16칸 = 4칸 × 4박)",
-        "bodyKo": "1박(1번째 칸)과 3박(9번째 칸)이 묵직한 강박이고, 그 사이 2박(5번째 칸)과 4박(13번째 칸)이 스네어가 떨어지는 약박이다.",
-        "chips": ["강박 = 1·3박", "약박 = 2·4박"]
-      },
-      {
-        "headingKo": "강박에는 안정적인 코드톤을",
-        "bodyKo": "1박과 3박에 코드톤(초록 칸)을 두면 반주의 킥·베이스와 흔들림 없이 맞물린다."
-      }
-    ],
-    "workspaceKind": "piano_roll",
-    "showDurationPicker": false,
-    "goalSummaryKo": "1~4마디 첫 박자(1박)에 이미 놓인 4개 음표에 더해, 각 마디 정중앙(3박, 9번째 칸) 자리에 코드톤(초록 칸) 2개 이상을 추가해 보자.",
-    "hintKo": "각 마디의 가운데 세로선(3박 위치)에서 연한 초록색 칸을 골라 2마디 이상 찍어 주면 강박 6개 이상이 된다.",
-    "initialProject": {
-      "bars": 4,
-      "bpm": 92,
-      "mode": "major",
-      "grooveId": "strum_8beat",
-      "progressionId": "royal_pop",
-      "baked": true,
-      "bakedMelody": [
-        { "id": "b08_1", "midi": 64, "step": 0, "duration": 4, "velocity": 0.84, "origin": "base" },
-        { "id": "b08_2", "midi": 67, "step": 16, "duration": 4, "velocity": 0.84, "origin": "base" },
-        { "id": "b08_3", "midi": 69, "step": 32, "duration": 4, "velocity": 0.84, "origin": "base" },
-        { "id": "b08_4", "midi": 65, "step": 48, "duration": 4, "velocity": 0.84, "origin": "base" }
-      ]
-    },
-    "rules": [
-      {
-        "type": "bar_downbeat_chord_tones",
-        "bars": [0, 1, 2, 3],
-        "labelKo": "1~4마디 첫 박자 코드톤 유지하기"
-      },
-      {
-        "type": "min_strong_beat_notes",
-        "minCount": 6,
-        "labelKo": "1·3박 강박 자리에 코드톤 총 6개 이상 배치하기"
-      },
-      {
-        "type": "no_issue",
-        "issueKind": "clash",
-        "labelKo": "화음 충돌음 없이 유지하기"
-      }
-    ]
-  },
-  {
     "id": "c4_rhythm_rest",
     "order": 9,
     "unitId": "u3",
-    "unitTitleKo": "유닛 3. 박자 · 리듬 · 쉼표와 종지",
-    "unitDescKo": "4/4박자의 강박·약박, 음표 길이와 쉼표, 당김음, 클래식 종지 원리를 익힌다.",
+    "unitTitleKo": "유닛 3. 리듬 · 쉼표와 종지",
+    "unitDescKo": "음표 길이와 쉼표, 당김음으로 리듬을 다듬고, 반종지·정격종지로 끝맺음을 익힌다.",
     "kindTagKo": "개념",
     "unlockedConceptKo": "음표 길이 리사이즈와 쉼표",
     "categoryKo": "기초 원리",
@@ -903,8 +913,8 @@
     "id": "b10_syncopation",
     "order": 10,
     "unitId": "u3",
-    "unitTitleKo": "유닛 3. 박자 · 리듬 · 쉼표와 종지",
-    "unitDescKo": "4/4박자의 강박·약박, 음표 길이와 쉼표, 당김음, 클래식 종지 원리를 익힌다.",
+    "unitTitleKo": "유닛 3. 리듬 · 쉼표와 종지",
+    "unitDescKo": "음표 길이와 쉼표, 당김음으로 리듬을 다듬고, 반종지·정격종지로 끝맺음을 익힌다.",
     "kindTagKo": "개념",
     "unlockedConceptKo": "당김음(싱코페이션) 앞당기기",
     "categoryKo": "기초 원리",
@@ -1003,8 +1013,8 @@
     "id": "c5_ode_cadence",
     "order": 11,
     "unitId": "u3",
-    "unitTitleKo": "유닛 3. 박자 · 리듬 · 쉼표와 종지",
-    "unitDescKo": "4/4박자의 강박·약박, 음표 길이와 쉼표, 당김음, 클래식 종지 원리를 익힌다.",
+    "unitTitleKo": "유닛 3. 리듬 · 쉼표와 종지",
+    "unitDescKo": "음표 길이와 쉼표, 당김음으로 리듬을 다듬고, 반종지·정격종지로 끝맺음을 익힌다.",
     "kindTagKo": "클래식",
     "unlockedConceptKo": "반종지(V)와 정격종지(V→I)",
     "categoryKo": "클래식 해부",
@@ -1135,7 +1145,7 @@
     "order": 12,
     "unitId": "u4",
     "unitTitleKo": "유닛 4. 화성 기능 · 코드 색채와 편곡",
-    "unitDescKo": "코드의 역할(집·산책·긴장)과 대리화음·차용화음의 색채를 익히고 300년 된 캐논을 내 스타일로 편곡한다.",
+    "unitDescKo": "코드의 역할(집·산책·긴장)과 대리화음·차용화음의 색채를 익히고, 단조로 멜로디를 써 본 뒤 300년 된 캐논 진행 위에 내 멜로디를 쓴다.",
     "kindTagKo": "개념",
     "unlockedConceptKo": "집(I) · 산책(IV) · 긴장(V7 → I)",
     "categoryKo": "기초 원리",
@@ -1237,7 +1247,7 @@
     "order": 13,
     "unitId": "u4",
     "unitTitleKo": "유닛 4. 화성 기능 · 코드 색채와 편곡",
-    "unitDescKo": "코드의 역할(집·산책·긴장)과 대리화음·차용화음의 색채를 익히고 300년 된 캐논을 내 스타일로 편곡한다.",
+    "unitDescKo": "코드의 역할(집·산책·긴장)과 대리화음·차용화음의 색채를 익히고, 단조로 멜로디를 써 본 뒤 300년 된 캐논 진행 위에 내 멜로디를 쓴다.",
     "kindTagKo": "개념",
     "unlockedConceptKo": "대리화음 Am · 차용화음 Fm",
     "categoryKo": "기초 원리",
@@ -1332,16 +1342,120 @@
     ]
   },
   {
-    "id": "c7_canon_graduation",
+    "id": "b14_minor_melody",
     "order": 14,
     "unitId": "u4",
     "unitTitleKo": "유닛 4. 화성 기능 · 코드 색채와 편곡",
-    "unitDescKo": "코드의 역할(집·산책·긴장)과 대리화음·차용화음의 색채를 익히고 300년 된 캐논을 내 스타일로 편곡한다.",
+    "unitDescKo": "코드의 역할(집·산책·긴장)과 대리화음·차용화음의 색채를 익히고, 단조로 멜로디를 써 본 뒤 300년 된 캐논 진행 위에 내 멜로디를 쓴다.",
+    "kindTagKo": "개념",
+    "unlockedConceptKo": "단조 i · iv · V 와 돌아오는 '시'",
+    "categoryKo": "기초 원리",
+    "titleKo": "단조로 4마디 멜로디 쓰기: i · iv · V · i",
+    "subtitleKo": "2강에서 들었던 단조의 색을 이제 직접 써 보자. 단조 화음 위에서는 미♭·라♭이 기본이고, 딸림화음 G에서만 '시'가 돌아온다.",
+    "compareDemos": [
+      {
+        "id": "demo_b14_major",
+        "labelKo": "A. 장조로 쓴 뼈대 (C - F - G - C)",
+        "badgeKo": "장조",
+        "tone": "neutral",
+        "descKo": "솔-미 | 파-라 | 솔-시 | 도. 밝은 장화음 위에서 또렷하고 환하게 들린다.",
+        "bpm": 80,
+        "mode": "major",
+        "grooveId": "ballad_arp",
+        "chords": ["I", "IV", "V", "I"],
+        "melody": [
+          { "id": "d14a_1", "midi": 67, "step": 0, "duration": 8, "velocity": 0.82 },
+          { "id": "d14a_2", "midi": 64, "step": 8, "duration": 8, "velocity": 0.82 },
+          { "id": "d14a_3", "midi": 65, "step": 16, "duration": 8, "velocity": 0.82 },
+          { "id": "d14a_4", "midi": 69, "step": 24, "duration": 8, "velocity": 0.82 },
+          { "id": "d14a_5", "midi": 67, "step": 32, "duration": 8, "velocity": 0.82 },
+          { "id": "d14a_6", "midi": 71, "step": 40, "duration": 8, "velocity": 0.82 },
+          { "id": "d14a_7", "midi": 72, "step": 48, "duration": 16, "velocity": 0.86 }
+        ]
+      },
+      {
+        "id": "demo_b14_minor",
+        "labelKo": "B. 같은 뼈대를 단조로 (Cm - Fm - G - Cm)",
+        "badgeKo": "단조",
+        "tone": "good",
+        "descKo": "미가 미♭으로, 라가 라♭으로 내려가 쓸쓸해진다. 3마디 G 위의 '시'는 그대로라 마지막 '도'로 강하게 끌려간다.",
+        "bpm": 80,
+        "mode": "minor",
+        "grooveId": "ballad_arp",
+        "chords": ["I", "IV", "V", "I"],
+        "melody": [
+          { "id": "d14b_1", "midi": 67, "step": 0, "duration": 8, "velocity": 0.82 },
+          { "id": "d14b_2", "midi": 63, "step": 8, "duration": 8, "velocity": 0.82 },
+          { "id": "d14b_3", "midi": 65, "step": 16, "duration": 8, "velocity": 0.82 },
+          { "id": "d14b_4", "midi": 68, "step": 24, "duration": 8, "velocity": 0.82 },
+          { "id": "d14b_5", "midi": 67, "step": 32, "duration": 8, "velocity": 0.82 },
+          { "id": "d14b_6", "midi": 71, "step": 40, "duration": 8, "velocity": 0.82 },
+          { "id": "d14b_7", "midi": 72, "step": 48, "duration": 16, "velocity": 0.86 }
+        ]
+      }
+    ],
+    "theoryPoints": [
+      {
+        "headingKo": "단조의 i 과 iv 는 단화음",
+        "bodyKo": "C 단조에서 으뜸화음은 Cm(도·미♭·솔), 버금딸림화음은 Fm(파·라♭·도)이다. 장조의 C·F 에서 3음이 반음 내려간 단화음이라 로마 숫자도 소문자 i·iv 로 적는다.",
+        "chips": ["i = Cm (도·미♭·솔)", "iv = Fm (파·라♭·도)"]
+      },
+      {
+        "headingKo": "딸림화음 V 만은 장화음",
+        "bodyKo": "단조 음계대로라면 G 화음은 Gm(솔·시♭·레)이지만, 집으로 끌어당기는 힘을 살리려고 '시'를 반음 올린 G(솔·시·레)를 쓴다. 그래서 3마디 G 위의 '시'는 음계 밖이어도 구성음이라 자연스럽다.",
+        "chips": ["V = G (솔·시·레)"]
+      }
+    ],
+    "workspaceKind": "piano_roll",
+    "showDurationPicker": true,
+    "goalSummaryKo": "1마디(Cm)에는 뼈대가 놓여 있다. 2마디(Fm)·3마디(G)·4마디(Cm) 첫 박에 각 화음의 구성음을 하나씩 찍고, 마지막 음을 으뜸음 '도'로 끝내 단조 멜로디를 완성해 보자.",
+    "hintKo": "2마디는 파·라♭·도, 3마디는 솔·시·레, 4마디는 도·미♭·솔 중에서 고른다. 4마디는 '도4'나 '도5'로 끝내면 된다.",
+    "initialProject": {
+      "bars": 4,
+      "bpm": 80,
+      "mode": "minor",
+      "grooveId": "ballad_arp",
+      "chordOverrides": ["I", "IV", "V", "I"],
+      "baked": true,
+      "bakedMelody": [
+        { "id": "b14_b0", "midi": 67, "step": 0, "duration": 8, "velocity": 0.82, "origin": "base" },
+        { "id": "b14_b1", "midi": 63, "step": 8, "duration": 8, "velocity": 0.8, "origin": "base" }
+      ]
+    },
+    "rules": [
+      {
+        "type": "bar_downbeat_chord_tones",
+        "bars": [0, 1, 2, 3],
+        "labelKo": "1~4마디 첫 박에 각 화음의 구성음 두기"
+      },
+      {
+        "type": "no_issue",
+        "issueKind": "out_of_scale",
+        "labelKo": "단조 음계 밖 음 없이 쓰기 (V 의 '시'는 구성음이라 괜찮다)"
+      },
+      {
+        "type": "no_issue",
+        "issueKind": "clash",
+        "labelKo": "화음 충돌음 없이 유지하기"
+      },
+      {
+        "type": "last_note_pc",
+        "allowedPcs": [0],
+        "labelKo": "마지막 음을 으뜸음 '도'로 끝내기"
+      }
+    ]
+  },
+  {
+    "id": "c7_canon_graduation",
+    "order": 15,
+    "unitId": "u4",
+    "unitTitleKo": "유닛 4. 화성 기능 · 코드 색채와 편곡",
+    "unitDescKo": "코드의 역할(집·산책·긴장)과 대리화음·차용화음의 색채를 익히고, 단조로 멜로디를 써 본 뒤 300년 된 캐논 진행 위에 내 멜로디를 쓴다.",
     "kindTagKo": "종합",
-    "unlockedConceptKo": "기초 코스 졸업 · 캐논 8마디 편곡",
+    "unlockedConceptKo": "캐논 진행 위 멜로디 작곡과 편곡",
     "categoryKo": "유닛 4 종합",
-    "titleKo": "[졸업 종합] 파헬벨 「캐논」 8마디 해부 & 내 스타일 편곡",
-    "subtitleKo": "기초 14강의 마지막 관문이다. 300년 된 8마디 뼈대 위에 리듬 그루브, 음표 길이 변주, 충돌 없는 선율을 더해 내 버전으로 완성하자.",
+    "titleKo": "[졸업 종합] 파헬벨 「캐논」 진행 위에 내 멜로디 쓰기",
+    "subtitleKo": "기초 과정의 마지막 관문이다. 300년 된 8마디 진행만 남기고 멜로디는 비워 두었다. 지금까지 배운 뼈대·계단 연결·리듬 변주로 처음부터 내 멜로디를 쓰고, 반주 그루브도 바꿔 내 버전으로 완성하자.",
     "compareDemos": [
       {
         "id": "demo_c7_orig",
@@ -1419,6 +1533,10 @@
       {
         "headingKo": "편곡이란 '뼈대를 두고 옷을 갈아입히는 일'",
         "bodyKo": "C → G/B → Am → Em/G → F → C/E → F → G 로 G·Em·C를 전위(베이스에 근음이 아닌 음을 두는 것)로 쳐서 베이스가 도-시-라-솔-파-미로 한 계단씩 내려가는 뼈대는 그대로 두고, 리듬 그루브·음표 길이·멜로디만 손봐도 완전히 새로운 내 곡이 된다."
+      },
+      {
+        "headingKo": "멜로디를 쓰는 순서",
+        "bodyKo": "① 마디마다 첫 박에 코드톤 뼈대 음을 하나씩 세운다(6강). ② 뼈대 사이 약박에 계단 연결음을 넣는다(7강). ③ 음표 길이를 섞고 숨 쉴 여백을 둔다(9강). 8마디는 G(V)에서 멈춰 1마디로 돌아가고 싶게 만드는 반종지라 끝음이 '도'가 아니어도 괜찮다."
       }
     ],
     "annotations": [
@@ -1433,8 +1551,8 @@
     "workspaceKind": "classic_arrange",
     "pianoRollTools": "full",
     "showDurationPicker": true,
-    "goalSummaryKo": "① 원곡 반주(발라드 아르페지오)를 다른 그루브로 바꾸고, ② 2칸/4칸 음표를 섞어 리듬에 변화를 주며, ③ 충돌음 0개로 기초 코스를 졸업하자.",
-    "hintKo": "'로파이 붐뱁'이나 '8비트 기타 스트럼'을 고른 뒤, 피아노롤 음표 끝을 드래그해 길이를 줄이거나 '4분 (4칸)'/'8분 (2칸)' 음표를 몇 개 추가해 보자.",
+    "goalSummaryKo": "멜로디가 비어 있는 캐논 8마디에 ① 모든 마디 첫 박에 코드톤 뼈대를 세우고, ② 뼈대 사이에 연결음 4개 이상을 넣고, ③ 음표 길이를 2종류 이상 섞고, ④ 반주를 다른 그루브로 바꿔 충돌 없이 완성하자.",
+    "hintKo": "먼저 1~8마디 첫 칸의 초록색 가이드 칸을 하나씩 찍는다. 다음 칸으로 갈 때는 가까운 음을 고르면 매끄럽다. 그다음 마디 가운데나 뒤쪽 약박에 짧은 음표를 넣어 이웃 뼈대를 계단으로 잇는다. 막히면 1단계의 원곡 뼈대(A)를 다시 들어 보자.",
     "initialProject": {
       "bars": 8,
       "bpm": 76,
@@ -1442,35 +1560,28 @@
       "grooveId": "ballad_arp",
       "progressionId": "canon",
       "baked": true,
-      "bakedMelody": [
-        { "id": "grad_1", "midi": 76, "step": 0, "duration": 8, "velocity": 0.82, "origin": "base" },
-        { "id": "grad_2", "midi": 72, "step": 8, "duration": 8, "velocity": 0.78, "origin": "base" },
-        { "id": "grad_3", "midi": 74, "step": 16, "duration": 8, "velocity": 0.82, "origin": "base" },
-        { "id": "grad_4", "midi": 71, "step": 24, "duration": 8, "velocity": 0.78, "origin": "base" },
-        { "id": "grad_5", "midi": 72, "step": 32, "duration": 8, "velocity": 0.82, "origin": "base" },
-        { "id": "grad_6", "midi": 69, "step": 40, "duration": 8, "velocity": 0.78, "origin": "base" },
-        { "id": "grad_7", "midi": 71, "step": 48, "duration": 8, "velocity": 0.82, "origin": "base" },
-        { "id": "grad_8", "midi": 67, "step": 56, "duration": 8, "velocity": 0.78, "origin": "base" },
-        { "id": "grad_9", "midi": 69, "step": 64, "duration": 8, "velocity": 0.82, "origin": "base" },
-        { "id": "grad_10", "midi": 65, "step": 72, "duration": 8, "velocity": 0.78, "origin": "base" },
-        { "id": "grad_11", "midi": 67, "step": 80, "duration": 8, "velocity": 0.82, "origin": "base" },
-        { "id": "grad_12", "midi": 64, "step": 88, "duration": 8, "velocity": 0.78, "origin": "base" },
-        { "id": "grad_13", "midi": 69, "step": 96, "duration": 8, "velocity": 0.82, "origin": "base" },
-        { "id": "grad_14", "midi": 72, "step": 104, "duration": 8, "velocity": 0.78, "origin": "base" },
-        { "id": "grad_15", "midi": 71, "step": 112, "duration": 8, "velocity": 0.82, "origin": "base" },
-        { "id": "grad_16", "midi": 74, "step": 120, "duration": 8, "velocity": 0.8, "origin": "base" }
-      ]
+      "bakedMelody": []
     },
     "rules": [
       {
-        "type": "groove_not",
-        "disallowedId": "ballad_arp",
-        "labelKo": "다른 리듬 그루브로 반주 바꾸기"
+        "type": "bar_downbeat_chord_tones",
+        "bars": [0, 1, 2, 3, 4, 5, 6, 7],
+        "labelKo": "1~8마디 첫 박에 코드톤 뼈대 세우기"
+      },
+      {
+        "type": "min_non_downbeat_scale_notes",
+        "minCount": 4,
+        "labelKo": "뼈대 사이 약박에 연결음 4개 이상 넣기"
       },
       {
         "type": "min_distinct_durations",
         "minCount": 2,
-        "labelKo": "2칸 또는 4칸 음표를 섞어 리듬 변화 주기"
+        "labelKo": "음표 길이를 2종류 이상 섞어 리듬 변화 주기"
+      },
+      {
+        "type": "groove_not",
+        "disallowedId": "ballad_arp",
+        "labelKo": "반주를 다른 리듬 그루브로 바꾸기"
       },
       {
         "type": "no_issue",

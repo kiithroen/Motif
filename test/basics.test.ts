@@ -15,13 +15,15 @@ import {
 } from '../src/core/basics';
 import { PRESETS } from '../src/core/model';
 import { compileSong } from '../src/core/compiler';
+import { nearestChordTone } from '../src/core/theory';
 
-describe('Basics 14-lesson curriculum (4 units: 4+3+4+3)', () => {
-  it('organizes 14 lessons into 4 units, starts every lesson unsolved, and compiles all demos', () => {
-    expect(BASIC_LESSONS).toHaveLength(14);
+describe('Basics 15-lesson curriculum (4 units: 4+4+3+4)', () => {
+  it('organizes 15 lessons into 4 units, starts every lesson unsolved, and compiles all demos', () => {
+    expect(BASIC_LESSONS).toHaveLength(15);
     const units = getBasicUnits();
     expect(units).toHaveLength(4);
-    expect(units.map((u) => u.lessons.length)).toEqual([4, 3, 4, 3]);
+    expect(units.map((u) => u.lessons.length)).toEqual([4, 4, 3, 4]);
+    expect(BASIC_LESSONS.map((l) => l.order)).toEqual(BASIC_LESSONS.map((_, i) => i + 1));
 
     for (const lesson of BASIC_LESSONS) {
       const initial = createBasicLessonProject(lesson.id);
@@ -72,7 +74,15 @@ describe('Basics 14-lesson curriculum (4 units: 4+3+4+3)', () => {
     expect(evaluateBasicLesson('b04_u1_review', l4).passed).toBe(true);
   });
 
-  it('Unit 2 (5..7): skeleton, passing/tension & Twinkle leap compensation', () => {
+  it('teaches strong/weak beats before lessons that rely on them', () => {
+    const orderOf = (id: string) => getBasicLessonById(id).order;
+    // 뼈대(첫 박)·경과음(약박) 강보다 박자 강이 먼저 온다.
+    expect(orderOf('b08_meter_beats')).toBeLessThan(orderOf('c2_skeleton'));
+    expect(orderOf('b08_meter_beats')).toBeLessThan(orderOf('c3_passing_step'));
+    expect(getBasicLessonById('b08_meter_beats').unitId).toBe(getBasicLessonById('c3_passing_step').unitId);
+  });
+
+  it('Unit 2 (5..8): meter, skeleton, passing/tension & Twinkle leap compensation', () => {
     // 5강: 뼈대 4음
     const l5 = createBasicLessonProject('c2_skeleton');
     l5.bakedMelody = [
@@ -102,7 +112,7 @@ describe('Basics 14-lesson curriculum (4 units: 4+3+4+3)', () => {
     expect(evaluateBasicLesson('b07_twinkle_leap', l7).passed).toBe(true);
   });
 
-  it('Unit 3 (8..11): meter beats, rhythm/rest, syncopation & Ode cadence', () => {
+  it('Unit 3 (9..11) plus meter: rhythm/rest, syncopation & Ode cadence', () => {
     // 8강: 4/4 강박 6개 이상 (min_strong_beat_notes)
     const l8 = createBasicLessonProject('b08_meter_beats');
     l8.bakedMelody.push({ id: 'b3_1', midi: 67, step: 8, duration: 4, velocity: 0.82 }); // 5 strong beats
@@ -139,7 +149,7 @@ describe('Basics 14-lesson curriculum (4 units: 4+3+4+3)', () => {
     expect(evaluateBasicLesson('c5_ode_cadence', l11).passed).toBe(true);
   });
 
-  it('Unit 4 (12..14): harmonic functions, chord colors & Canon graduation', () => {
+  it('Unit 4 (12..15): harmonic functions, chord colors, minor melody & Canon graduation', () => {
     // 12강: I - IV - V7 - I
     const l12 = createBasicLessonProject('b12_harmonic_function');
     l12.chain.chords[1].degree = 'IV';
@@ -154,12 +164,39 @@ describe('Basics 14-lesson curriculum (4 units: 4+3+4+3)', () => {
     l13.chain.chords[3].degree = 'iv';
     expect(evaluateBasicLesson('c6_chord_color', l13).passed).toBe(true);
 
-    // 14강: 캐논 졸업 종합
-    const l14 = createBasicLessonProject('c7_canon_graduation');
-    l14.blocks.grooveId = 'strum_8beat';
-    expect(evaluateBasicLesson('c7_canon_graduation', l14).passed).toBe(false);
-    l14.bakedMelody[0] = { ...l14.bakedMelody[0], duration: 4 };
-    expect(evaluateBasicLesson('c7_canon_graduation', l14).passed).toBe(true);
+    // 14강: 단조 i-iv-V-i 멜로디. V 의 '시'(음계 밖이지만 구성음)는 허용한다.
+    const l14 = createBasicLessonProject('b14_minor_melody');
+    expect(l14.mode).toBe('minor');
+    const minorChords = compileSong(l14).resolvedChords;
+    const third = (bar: number) => nearestChordTone(64, minorChords[bar]); // 각 화음에서 미4 근처 구성음
+    l14.bakedMelody.push(
+      { id: 'm2', midi: third(1), step: 16, duration: 8, velocity: 0.8 },
+      { id: 'm3', midi: 71, step: 32, duration: 8, velocity: 0.8 }
+    );
+    expect(minorChords[2].pitchClasses).toContain(11);
+    expect(evaluateBasicLesson('b14_minor_melody', l14).passed).toBe(false);
+    l14.bakedMelody.push({ id: 'm4', midi: 72, step: 48, duration: 16, velocity: 0.8 });
+    const res14 = evaluateBasicLesson('b14_minor_melody', l14);
+    expect(res14.passed, JSON.stringify(res14.checks)).toBe(true);
+
+    // 15강: 캐논 진행 위에 빈 멜로디부터 직접 쓰는 졸업 과제
+    const l15 = createBasicLessonProject('c7_canon_graduation');
+    expect(l15.bakedMelody).toHaveLength(0);
+    const canonChords = compileSong(l15).resolvedChords;
+    let prev = 76;
+    const skeleton = canonChords.map((chord, bar) => {
+      prev = nearestChordTone(prev, chord, 60, 84);
+      return { id: `g${bar}`, midi: prev, step: bar * 16, duration: 8, velocity: 0.8 };
+    });
+    l15.bakedMelody = skeleton.map((n) => ({ ...n }));
+    l15.blocks.grooveId = 'strum_8beat';
+    expect(evaluateBasicLesson('c7_canon_graduation', l15).passed).toBe(false); // 연결음·길이 변화 없음
+    // 뼈대 사이 약박(3박)에 같은 화음 구성음을 짧게 넣는다.
+    for (let bar = 0; bar < 4; bar++) {
+      l15.bakedMelody.push({ id: `p${bar}`, midi: skeleton[bar].midi, step: bar * 16 + 10, duration: 2, velocity: 0.7 });
+    }
+    const res15 = evaluateBasicLesson('c7_canon_graduation', l15);
+    expect(res15.passed, JSON.stringify(res15.checks)).toBe(true);
   });
 
   it('keeps classical examples harmonically faithful (chord tones under the melody, real cadences, stepwise Canon bass)', () => {

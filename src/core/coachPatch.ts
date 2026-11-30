@@ -10,9 +10,9 @@ import {
 } from './model';
 import {
   type DegreeSymbol,
-  KOREAN_SOLFEGE,
-  NOTE_NAMES_SHARP,
   type ScaleMode,
+  keyName,
+  koreanKeyName,
   koreanNoteName,
   noteName,
 } from './theory';
@@ -241,8 +241,8 @@ export function buildCoachContext(
   return {
     song: {
       keyRoot: project.keyRoot,
-      keyName: NOTE_NAMES_SHARP[project.keyRoot] ?? 'C',
-      koreanKeyName: KOREAN_SOLFEGE[project.keyRoot] ?? '도',
+      keyName: keyName(project.keyRoot, project.mode),
+      koreanKeyName: koreanKeyName(project.keyRoot, project.mode),
       mode: project.mode,
       bars: project.bars,
       bpm: project.bpm,
@@ -923,7 +923,7 @@ export function buildCoachVisualDiff(
         beforeSymbol: before.symbol,
         afterSymbol: after.symbol,
         afterDegree: after.degree,
-        afterTonesKo: after.pitchClasses.map((pc) => KOREAN_SOLFEGE[pc]).join('·'),
+        afterTonesKo: after.pitchClasses.map((pc) => koreanNoteName(pc, false, after.usesFlats)).join('·'),
       });
     }
   }

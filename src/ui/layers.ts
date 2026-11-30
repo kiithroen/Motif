@@ -51,7 +51,6 @@ import {
   type DegreeSymbol,
   type HarmonicRole,
   type ScaleMode,
-  KOREAN_SOLFEGE,
   classifyPitch,
   getScalePitchClasses,
   isWhiteKey,
@@ -1491,7 +1490,7 @@ function renderL3Body(
   const barHeaderCells = compiled.resolvedChords
     .map((rc, idx) => {
       const halfRc = compiled.resolvedHalfChords?.[idx] ?? null;
-      const tones = rc.pitchClasses.map((pc) => KOREAN_SOLFEGE[pc]).join('·');
+      const tones = rc.pitchClasses.map((pc) => koreanNoteName(pc, false, flats)).join('·');
       const chordDisplay = halfRc ? `${rc.symbol} → ${halfRc.symbol}` : `${rc.symbol} (${tones})`;
       const changedChord = hasCoachDiff ? changedChordMap.get(idx) : undefined;
       const inLoop = Boolean(
