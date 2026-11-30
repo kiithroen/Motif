@@ -2511,9 +2511,8 @@ input[type='range'] {
 
 .unit-lesson-main strong {
   font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 .unit-lesson-main span {
@@ -3037,6 +3036,7 @@ input[type='range'] {
   }
 
   .course-hero-info {
+    flex: 1 1 100%;
     min-width: 0;
   }
 }
