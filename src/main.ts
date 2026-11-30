@@ -90,7 +90,7 @@ import {
   toggleMetronomeManual,
 } from './core/playbackControl';
 import { type SongVisualDiff, computeSongDiff } from './core/songDiff';
-import { KOREAN_SOLFEGE, NOTE_NAMES_SHARP, type ScaleMode } from './core/theory';
+import { keyName, koreanKeyName, type ScaleMode } from './core/theory';
 import { renderBasicsCourseMap, renderBasicsView, updateBasicsPlayButton } from './ui/basicsView';
 import { renderCoachPanel } from './ui/coachPanel';
 import { renderGuitarStrip, updateGuitarStripActiveBar } from './ui/guitarStrip';
@@ -721,10 +721,12 @@ function init(): void {
       return;
     }
 
-    const keyOpts = NOTE_NAMES_SHARP.map(
-      (n, idx) =>
-        `<option value="${idx}"${idx === project.keyRoot ? ' selected' : ''}>${n} (${KOREAN_SOLFEGE[idx]})</option>`
-    ).join('');
+    const keyOpts = Array.from({ length: 12 }, (_, idx) => idx)
+      .map(
+        (idx) =>
+          `<option value="${idx}"${idx === project.keyRoot ? ' selected' : ''}>${keyName(idx, project.mode)} (${koreanKeyName(idx, project.mode)})</option>`
+      )
+      .join('');
 
     const mixerTracks: Array<{ key: TrackKey; label: string }> = [
       { key: 'melody', label: '멜로디' },
@@ -795,7 +797,7 @@ function init(): void {
       : '';
 
     const mutedTrackCount = mixerTracks.filter((t) => mutes[t.key]).length;
-    const mobileSummaryLabel = `${NOTE_NAMES_SHARP[project.keyRoot]} ${project.mode === 'major' ? '장' : '단'} · ${project.bars}마디 · ${project.bpm}BPM ${mobileToolsOpen ? '▲' : '▼'}`;
+    const mobileSummaryLabel = `${keyName(project.keyRoot, project.mode)} ${project.mode === 'major' ? '장' : '단'} · ${project.bars}마디 · ${project.bpm}BPM ${mobileToolsOpen ? '▲' : '▼'}`;
 
     topbarEl.innerHTML = `
       <div class="topbar-main">

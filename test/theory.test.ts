@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import guitarChordsRaw from '../src/data/guitarChords.json';
 import {
   classifyPitch,
+  degreeLabel,
   getGuitarDiagram,
+  keyName,
+  keyUsesFlats,
   getScalePitchClasses,
   koreanNoteName,
   noteName,
@@ -113,5 +116,25 @@ describe('music theory helpers', () => {
     }
     expect(derivedSlash).toBeGreaterThan(0);
   });
-});
 
+  it('spells chord and key names by key signature and labels minor degrees by real quality', () => {
+    expect(keyUsesFlats(0, 'major')).toBe(false);
+    expect(keyUsesFlats(0, 'minor')).toBe(true); // C 단조 = 플랫 3개
+    expect(keyUsesFlats(9, 'minor')).toBe(false); // A 단조 = 조표 없음
+    expect(keyName(10, 'major')).toBe('B♭');
+    expect(keyName(6, 'major')).toBe('F#');
+
+    const cMinor = (['I', 'iii', 'IV', 'V', 'vi', 'vii°'] as const).map((d) => resolveChord(d, 0, 'minor'));
+    expect(cMinor.map((c) => c.symbol)).toEqual(['Cm', 'E♭', 'Fm', 'G', 'A♭', 'B♭']);
+    expect(cMinor.map((c) => c.romanLabel)).toEqual(['i', '♭III', 'iv', 'V', '♭VI', '♭VII']);
+    expect(resolveChord('iii', 0, 'minor').koreanRoot).toBe('미♭');
+    expect(degreeLabel('vi', 'major')).toBe('vi');
+
+    // 화면 이름이 ♭ 이어도 운지표(ASCII 키)를 찾아야 한다.
+    const chords = guitarChordsRaw as Record<string, { frets: number[]; baseFret: number }>;
+    expect(getGuitarDiagram(resolveChord('vii°', 0, 'minor')).frets).toEqual(chords.Bb.frets);
+    const slash = resolveChord('I', 3, 'major', 'triad', 1); // E♭/G
+    expect(slash.symbol).toBe('E♭/G');
+    expect(getGuitarDiagram(slash).frets.filter((f) => f >= 0).length).toBeGreaterThanOrEqual(3);
+  });
+});

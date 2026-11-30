@@ -121,7 +121,7 @@
         "labelKo": "B. C 단조 (미♭·라♭·시♭으로 바뀐 색채)",
         "badgeKo": "단조",
         "tone": "neutral",
-        "descKo": "같은 C 키라도 3번째 음 '미'가 '미♭'으로 내려가면 단조가 되어 차분하고 쓸쓸한 분위기가 된다.",
+        "descKo": "같은 C 키라도 3번째 음 '미'가 '미♭'으로 내려가면 단조가 되어 차분하고 쓸쓸해진다. 단, 단조에서도 딸림화음 G는 '시'를 그대로 둔 장화음(솔·시·레)으로 쓰는 일이 많아 2마디 G 위에서는 '시'가 울린다.",
         "bpm": 86,
         "mode": "minor",
         "grooveId": "ballad_arp",
@@ -144,7 +144,8 @@
       },
       {
         "headingKo": "장조와 단조를 가르는 결정적 한 음",
-        "bodyKo": "으뜸음에서 세 번째 음(도→미 vs 도→미♭)이 반음 낮아지면 밝던 곡이 단번에 서정적인 단조로 변한다. 팔레트 밖 검은 건반이 섞이면 음계 이탈음으로 표시된다."
+        "bodyKo": "으뜸음에서 세 번째 음(도→미 vs 도→미♭)이 반음 낮아지면 밝던 곡이 단번에 서정적인 단조로 변한다. 단조 음계에서는 '시'도 '시♭'이 되지만, 집으로 끌어당기는 힘을 살리려고 딸림화음(G)에서는 '시'를 그대로 쓴다. 팔레트 밖 검은 건반이 섞이면 음계 이탈음으로 표시된다.",
+        "chips": ["단조의 G 화음 = 솔·시·레"]
       }
     ],
     "workspaceKind": "piano_roll",
@@ -1177,10 +1178,30 @@
       ]
     },
     "rules": [
-      { "type": "bar_chord_degree", "barIndex": 0, "degree": "I", "labelKo": "1마디: 집 C (I) 유지하기" },
-      { "type": "bar_chord_degree", "barIndex": 1, "degree": "IV", "labelKo": "2마디: 산책 F (IV) 선택하기" },
-      { "type": "bar_chord_degree", "barIndex": 2, "degree": "V7", "labelKo": "3마디: 긴장 G7 (V7) 선택하기" },
-      { "type": "bar_chord_degree", "barIndex": 3, "degree": "I", "labelKo": "4마디: 귀환 C (I) 유지하기" }
+      {
+        "type": "bar_chord_degree",
+        "barIndex": 0,
+        "degree": "I",
+        "labelKo": "1마디: 집 C (I) 유지하기"
+      },
+      {
+        "type": "bar_chord_degree",
+        "barIndex": 1,
+        "degree": "IV",
+        "labelKo": "2마디: 산책 F (IV) 선택하기"
+      },
+      {
+        "type": "bar_chord_degree",
+        "barIndex": 2,
+        "degree": "V7",
+        "labelKo": "3마디: 긴장 G7 (V7) 선택하기"
+      },
+      {
+        "type": "bar_chord_degree",
+        "barIndex": 3,
+        "degree": "I",
+        "labelKo": "4마디: 귀환 C (I) 유지하기"
+      }
     ]
   },
   {

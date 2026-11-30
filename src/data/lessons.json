@@ -49,12 +49,12 @@
     "unitTitleKo": "유닛 1. L1 블록으로 곡의 큰 그림 설계",
     "unitDescKo": "코드 진행·리듬 그루브·조성·윤곽 블록을 조합해 곡의 장르와 구조를 빠르게 세운다.",
     "kindTagKo": "반복",
-    "unlockedConceptKo": "단조 조성 + 서정 발라드 짝짓기",
+    "unlockedConceptKo": "단조 조성 + 느린 반주 짝짓기",
     "titleKo": "조성(장·단조)과 코드 진행 짝짓기",
     "stageTagKo": "L1 블록 조립",
-    "goalSummaryKo": "상단 조성을 '단조 (차분)'으로 전환하고, '차분한 아련함 (Am-F-C-G)' 진행과 '발라드 아르페지오' 그루브를 짝지어 보자.",
-    "whyKo": "장르와 감정에 맞춰 조성(장/단조), 코드 진행, 드럼·아르페지오 주법을 함께 맞춰야 곡의 색깔이 선명해진다.",
-    "hintKo": "상단 '장조 (밝게)' 드롭다운을 '단조 (차분)'으로 바꾼 뒤, L1에서 '차분한 아련함 (Am-F-C-G)'과 '발라드 아르페지오'를 클릭한다.",
+    "goalSummaryKo": "상단 조성을 '단조 (차분)'으로 바꾼 뒤 진행 카드 아래 코드 이름이 어떻게 바뀌는지 확인하고, 느린 반주와 90 BPM 이하 템포로 차분한 단조 곡을 완성해 보자.",
+    "whyKo": "같은 진행 카드라도 조성을 단조로 바꾸면 화음 자체가 달라진다. C 단조에서 '밝은 팝 기본'(I-V-vi-IV 자리)은 Cm-G-A♭-Fm(i-V-♭VI-iv)이 되어 어둡고 진지해진다. 단조의 차분함은 느린 템포와 부드러운 반주와 짝지을 때 가장 선명하다.",
+    "hintKo": "상단 '장조 (밝게)'를 '단조 (차분)'으로 바꾸고 진행 카드 몇 개를 눌러 들어 본다. 그루브는 '발라드 아르페지오'나 '로파이 붐뱁'을 고르고 BPM 을 90 이하로 맞춘다.",
     "initialProject": {
       "activeLayer": "L1",
       "mode": "major",
@@ -75,14 +75,14 @@
         "labelKo": "조성을 '단조 (차분)'으로 바꾸기"
       },
       {
-        "type": "progression_equals",
-        "progressionId": "sad_6415",
-        "labelKo": "'차분한 아련함 (Am-F-C-G)' 진행 선택하기"
+        "type": "groove_in",
+        "allowedIds": ["ballad_arp", "lofi_chill"],
+        "labelKo": "느린 반주('발라드 아르페지오' 또는 '로파이 붐뱁')로 바꾸기"
       },
       {
-        "type": "groove_in",
-        "allowedIds": ["ballad_arp"],
-        "labelKo": "'발라드 아르페지오' 그루브 선택하기"
+        "type": "bpm_range",
+        "max": 90,
+        "labelKo": "템포를 90 BPM 이하로 맞추기"
       }
     ]
   },
@@ -190,9 +190,9 @@
     "unlockedConceptKo": "당김음 + 경과음 체인 조합",
     "titleKo": "로파이 2-5-1-6 위에 당김음·경과음 체인 결합",
     "stageTagKo": "L2 변형 체인",
-    "goalSummaryKo": "'따뜻한 로파이 (Dm-G7-C-Am)' 진행 위에서 '당김음 그루브'와 '매끄러운 경과음' 두 변형을 50% 이상 켜고 전/후 차이를 들어 보자.",
+    "goalSummaryKo": "'따뜻한 로파이' 진행(Dm-G7-C-Am) 위에서 '당김음 그루브'와 '매끄러운 경과음' 두 변형을 50% 이상 켜고 전/후 차이를 들어 보자.",
     "whyKo": "세븐스 코드가 들어간 로파이 순환에 당김음 리듬과 계단 연결음을 겹치면 밋밋하던 초안이 세련된 비트로 바뀐다.",
-    "hintKo": "L1에서 '따뜻한 로파이 (Dm-G7-C-Am)'를 선택한 뒤, L2에서 '당김음 그루브'와 '매끄러운 경과음' 체크박스를 켜고 슬라이더를 절반 이상 올린다.",
+    "hintKo": "L1에서 '따뜻한 로파이'(Dm-G7-C-Am)를 선택한 뒤, L2에서 '당김음 그루브'와 '매끄러운 경과음' 체크박스를 켜고 슬라이더를 절반 이상 올린다.",
     "initialProject": {
       "activeLayer": "L2",
       "bars": 4,
@@ -215,7 +215,7 @@
       {
         "type": "progression_equals",
         "progressionId": "lofi_2516",
-        "labelKo": "'따뜻한 로파이 (Dm-G7-C-Am)' 진행 선택하기"
+        "labelKo": "'따뜻한 로파이'(Dm-G7-C-Am) 진행 선택하기"
       },
       {
         "type": "modifier_enabled",

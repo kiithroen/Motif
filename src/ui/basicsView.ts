@@ -11,9 +11,10 @@ import { PRESETS, type ChordInstrument, type SongProject, cloneProject } from '.
 import type { LoopBarRange } from '../core/playbackControl';
 import {
   type DegreeSymbol,
-  KOREAN_SOLFEGE,
   type ResolvedChord,
   classifyPitch,
+  degreeLabel,
+  keyUsesFlats,
   koreanNoteName,
   resolveChord,
   wrapPc,
@@ -76,16 +77,12 @@ function pickNoteLabel(midi: number): string {
   return SOLFEGE_KEYS.find((k) => k.midi === midi)?.label ?? koreanNoteName(midi);
 }
 
-const CHORD_SWAP_OPTIONS: Array<{ degree: DegreeSymbol; labelKo: string }> = [
-  { degree: 'I', labelKo: 'C (I)' },
-  { degree: 'ii', labelKo: 'Dm (ii)' },
-  { degree: 'iii', labelKo: 'Em (iii)' },
-  { degree: 'IV', labelKo: 'F (IV)' },
-  { degree: 'iv', labelKo: 'Fm (iv)' },
-  { degree: 'V', labelKo: 'G (V)' },
-  { degree: 'V7', labelKo: 'G7 (V7)' },
-  { degree: 'vi', labelKo: 'Am (vi)' },
-];
+/** 코드 교체 강에서 고를 수 있는 도수. 버튼 이름은 지금 키·조성으로 계산한다. */
+const CHORD_SWAP_DEGREES: DegreeSymbol[] = ['I', 'ii', 'iii', 'IV', 'iv', 'V', 'V7', 'vi'];
+
+function chordSwapLabel(degree: DegreeSymbol, keyRoot: number, mode: SongProject['mode']): string {
+  return `${resolveChord(degree, keyRoot, mode).baseSymbol} (${degreeLabel(degree, mode)})`;
+}
 
 function kindBadgeClass(tag: BasicLessonKindTag): string {
   if (tag === '개념') return 'concept';
@@ -197,7 +194,7 @@ function renderChordTonePickBody(
     .map((b) => {
       const chord = compiled.resolvedChords[b];
       const note = compiled.melody.find((n) => n.step === b * 16);
-      const tones = chord.pitchClasses.map((pc) => KOREAN_SOLFEGE[pc]).join(' · ');
+      const tones = chord.pitchClasses.map((pc) => koreanNoteName(pc, false, keyUsesFlats(project.keyRoot, project.mode))).join(' · ');
       const noteLabel = note ? pickNoteLabel(note.midi) : '없음';
       const statusText = !note
         ? '음을 골라 보자'
@@ -223,7 +220,7 @@ function renderChordTonePickBody(
 
   const activeChord = compiled.resolvedChords[safeSelectedBar] ?? compiled.resolvedChords[0];
   const activeNote = compiled.melody.find((n) => n.step === safeSelectedBar * 16);
-  const activeTones = activeChord.pitchClasses.map((pc) => KOREAN_SOLFEGE[pc]).join('·');
+  const activeTones = activeChord.pitchClasses.map((pc) => koreanNoteName(pc, false, keyUsesFlats(project.keyRoot, project.mode))).join('·');
 
   const keysHtml = SOLFEGE_KEYS.map((k) => {
     const isChordTone = activeChord.pitchClasses.includes(wrapPc(k.midi));
@@ -280,13 +277,13 @@ function renderChordTonePickBody(
   `;
 }
 
-function renderChordSwapBody(compiled: CompiledSong, chordView: ChordInstrument): string {
+function renderChordSwapBody(project: SongProject, compiled: CompiledSong, chordView: ChordInstrument): string {
   const cards = compiled.resolvedChords
     .map((chord, barIdx) => {
-      const tones = chord.pitchClasses.map((pc) => KOREAN_SOLFEGE[pc]).join('·');
-      const buttons = CHORD_SWAP_OPTIONS.map(
-        (opt) =>
-          `<button class="btn btn-chip${chord.degree === opt.degree ? ' active' : ''}" data-swap-bar="${barIdx}" data-swap-deg="${opt.degree}" type="button">${opt.labelKo}</button>`
+      const tones = chord.pitchClasses.map((pc) => koreanNoteName(pc, false, keyUsesFlats(project.keyRoot, project.mode))).join('·');
+      const buttons = CHORD_SWAP_DEGREES.map(
+        (deg) =>
+          `<button class="btn btn-chip${chord.degree === deg ? ' active' : ''}" data-swap-bar="${barIdx}" data-swap-deg="${deg}" type="button">${chordSwapLabel(deg, project.keyRoot, project.mode)}</button>`
       ).join('');
       return `
         <div class="swap-bar-card">
@@ -423,7 +420,7 @@ export function renderBasicsView(
       state.showHint
     );
   } else if (lesson.workspaceKind === 'chord_swap') {
-    workspaceHtml = renderChordSwapBody(compiled, state.chordView);
+    workspaceHtml = renderChordSwapBody(project, compiled, state.chordView);
   } else if (lesson.workspaceKind === 'classic_arrange') {
     workspaceHtml = renderArrangeControlsBody(project);
   } else {

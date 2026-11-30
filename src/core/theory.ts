@@ -15,6 +15,10 @@ export type HarmonicRole = 'chord_tone' | 'scale_tension' | 'passing' | 'clash';
 export interface ResolvedChord {
   degree: DegreeSymbol;
   rootPc: number;
+  /** 조표에 맞춘 근음 이름(예: C 단조의 3도는 'E♭'). */
+  rootName: string;
+  /** 화면에 보일 로마 숫자(단조에서는 i·♭VI 처럼 실제 화음에 맞춘 표기). */
+  romanLabel: string;
   quality: ChordQuality;
   extension: ChordExtension;
   inversion: ChordInversion;
@@ -33,7 +37,11 @@ export interface GuitarChordDiagram {
 }
 
 const NOTE_NAMES_SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const;
+const NOTE_NAMES_FLAT = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'] as const;
 const KOREAN_SOLFEGE = ['도', '도#', '레', '레#', '미', '파', '파#', '솔', '솔#', '라', '라#', '시'] as const;
+const KOREAN_SOLFEGE_FLAT = ['도', '레♭', '레', '미♭', '미', '파', '솔♭', '솔', '라♭', '라', '시♭', '시'] as const;
+/** 조표에 플랫이 붙는 장조 으뜸음(F, B♭, E♭, A♭, D♭). 단조는 나란한조(3반음 위 장조)로 판단한다. */
+const FLAT_MAJOR_TONICS = new Set([5, 10, 3, 8, 1]);
 
 const MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11] as const;
 const MINOR_SCALE = [0, 2, 3, 5, 7, 8, 10] as const;
@@ -77,17 +85,59 @@ export function wrapPc(midiOrPc: number): number {
   return ((midiOrPc % 12) + 12) % 12;
 }
 
-export function noteName(midi: number, withOctave = true): string {
+/** 이 조의 조표가 플랫 계열이면 true. 검은 건반 음 이름을 ♭ 로 적을지 # 으로 적을지 정한다. */
+export function keyUsesFlats(keyRoot: number, mode: ScaleMode): boolean {
+  const majorTonic = mode === 'major' ? wrapPc(keyRoot) : wrapPc(keyRoot + 3);
+  return FLAT_MAJOR_TONICS.has(majorTonic);
+}
+
+/** 조표에 맞춘 음 이름(옥타브 없음). */
+export function spelledPitchName(pc: number, flats: boolean): string {
+  return (flats ? NOTE_NAMES_FLAT : NOTE_NAMES_SHARP)[wrapPc(pc)];
+}
+
+/** 조 이름(예: 'E♭', 'F#'). */
+export function keyName(keyRoot: number, mode: ScaleMode): string {
+  return spelledPitchName(keyRoot, keyUsesFlats(keyRoot, mode));
+}
+
+/** 조 선택 목록에 쓰는 한글 계이름(예: '미♭'). */
+export function koreanKeyName(keyRoot: number, mode: ScaleMode): string {
+  const pc = wrapPc(keyRoot);
+  return (keyUsesFlats(keyRoot, mode) ? KOREAN_SOLFEGE_FLAT : KOREAN_SOLFEGE)[pc];
+}
+
+const MINOR_DEGREE_LABELS: Record<DegreeSymbol, string> = {
+  I: 'i',
+  ii: 'ii°',
+  iii: '♭III',
+  IV: 'iv',
+  iv: 'iv',
+  V: 'V',
+  V7: 'V7',
+  vi: '♭VI',
+  'vii°': '♭VII',
+};
+
+/**
+ * 화면에 보일 로마 숫자. 저장 값(DegreeSymbol)은 장조 기준 슬롯 이름이라,
+ * 단조에서는 실제 화음 성질(단3화음 i, 장3화음 ♭VI 등)에 맞춘 표기로 바꿔 보인다.
+ */
+export function degreeLabel(degree: DegreeSymbol, mode: ScaleMode): string {
+  return mode === 'minor' ? MINOR_DEGREE_LABELS[degree] : degree;
+}
+
+export function noteName(midi: number, withOctave = true, flats = false): string {
   const pc = wrapPc(midi);
-  const name = NOTE_NAMES_SHARP[pc];
+  const name = spelledPitchName(pc, flats);
   if (!withOctave) return name;
   const octave = Math.floor(midi / 12) - 1;
   return `${name}${octave}`;
 }
 
-export function koreanNoteName(midi: number, withOctave = false): string {
+export function koreanNoteName(midi: number, withOctave = false, flats = false): string {
   const pc = wrapPc(midi);
-  const solfege = KOREAN_SOLFEGE[pc];
+  const solfege = (flats ? KOREAN_SOLFEGE_FLAT : KOREAN_SOLFEGE)[pc];
   if (!withOctave) return solfege;
   const octave = Math.floor(midi / 12) - 1;
   return `${solfege}${octave}`;
@@ -163,9 +213,11 @@ export function resolveChord(
   const offset = mode === 'major' ? spec.offsetMajor : spec.offsetMinor;
   const quality = mode === 'major' ? spec.qualityMajor : spec.qualityMinor;
   const rootPc = wrapPc(keyRoot + offset);
+  const flats = keyUsesFlats(keyRoot, mode);
   const { intervals, suffix } = buildExtensionSpec(quality, extension);
-  const baseSymbol = `${NOTE_NAMES_SHARP[rootPc]}${suffix}`;
-  const koreanRoot = KOREAN_SOLFEGE[rootPc];
+  const rootName = spelledPitchName(rootPc, flats);
+  const baseSymbol = `${rootName}${suffix}`;
+  const koreanRoot = (flats ? KOREAN_SOLFEGE_FLAT : KOREAN_SOLFEGE)[rootPc];
   const pitchClasses = intervals.map((iv) => wrapPc(rootPc + iv));
 
   // 화음이 C3~G4 부근에 겹쳐 깔끔히 울리도록 클로즈드 보이싱을 구성한다.
@@ -186,12 +238,14 @@ export function resolveChord(
 
   const bassPc = pitchClasses[clampedInversion] ?? rootPc;
   const symbol =
-    clampedInversion > 0 ? `${baseSymbol}/${NOTE_NAMES_SHARP[bassPc]}` : baseSymbol;
+    clampedInversion > 0 ? `${baseSymbol}/${spelledPitchName(bassPc, flats)}` : baseSymbol;
   const bassMidi = 36 + bassPc > 46 ? 24 + bassPc : 36 + bassPc;
 
   return {
     degree,
     rootPc,
+    rootName,
+    romanLabel: degreeLabel(degree, mode),
     quality,
     extension,
     inversion: clampedInversion,
@@ -226,12 +280,24 @@ function deriveSlashFrets(frets: number[], bassPc: number): number[] | null {
   return derived.filter((f) => f >= 0).length >= 3 ? derived : null;
 }
 
+/** 화면용 이름(♭ 포함)을 운지표 키(ASCII # / b)로 바꾼다. */
+function toAsciiChordName(name: string): string {
+  return name.replace(/♭/g, 'b').replace(/♯/g, '#');
+}
+
+/** 운지표에서 찾을 근음 표기 후보(샵·플랫 ASCII)와 근음 뒤 접미사. */
+function chordLookupParts(chord: ResolvedChord, display: string): { roots: string[]; suffix: string } {
+  const sharpRoot = NOTE_NAMES_SHARP[chord.rootPc];
+  const flatRoot = SHARP_TO_FLAT_ROOT[sharpRoot];
+  const suffix = toAsciiChordName(display.slice(chord.rootName.length));
+  return { roots: flatRoot ? [sharpRoot, flatRoot] : [sharpRoot], suffix };
+}
+
 export function getGuitarDiagram(chord: ResolvedChord): GuitarChordDiagram {
   if (chord.inversion > 0) {
-    const sharpRoot = NOTE_NAMES_SHARP[chord.rootPc];
-    const flatRoot = SHARP_TO_FLAT_ROOT[sharpRoot];
-    const slashSuffix = chord.symbol.slice(sharpRoot.length);
-    const exactSlash = GUITAR_CHORDS[chord.symbol] ?? (flatRoot ? GUITAR_CHORDS[`${flatRoot}${slashSuffix}`] : undefined);
+    const { roots, suffix: slashSuffix } = chordLookupParts(chord, chord.symbol);
+    const slashKey = roots.map((r) => `${r}${slashSuffix}`).find((k) => GUITAR_CHORDS[k]);
+    const exactSlash = slashKey ? GUITAR_CHORDS[slashKey] : undefined;
     if (exactSlash) {
       return { symbol: chord.symbol, frets: [...exactSlash.frets], baseFret: exactSlash.baseFret };
     }
@@ -247,19 +313,13 @@ export function getGuitarDiagram(chord: ResolvedChord): GuitarChordDiagram {
 }
 
 function getRootPositionDiagram(chord: ResolvedChord): GuitarChordDiagram {
-  const exact = GUITAR_CHORDS[chord.baseSymbol];
-  if (exact) {
-    return { symbol: chord.baseSymbol, frets: [...exact.frets], baseFret: exact.baseFret };
-  }
-
-  const sharpRoot = NOTE_NAMES_SHARP[chord.rootPc];
-  const flatRoot = SHARP_TO_FLAT_ROOT[sharpRoot];
-  const baseSuffix = chord.baseSymbol.slice(sharpRoot.length);
-  if (flatRoot) {
-    const flatSymbol = `${flatRoot}${baseSuffix}`;
-    const flatMatch = GUITAR_CHORDS[flatSymbol];
-    if (flatMatch) {
-      return { symbol: chord.baseSymbol, frets: [...flatMatch.frets], baseFret: flatMatch.baseFret };
+  const { roots, suffix: baseSuffix } = chordLookupParts(chord, chord.baseSymbol);
+  const sharpRoot = roots[0];
+  const flatRoot = roots[1];
+  for (const root of roots) {
+    const match = GUITAR_CHORDS[`${root}${baseSuffix}`];
+    if (match) {
+      return { symbol: chord.baseSymbol, frets: [...match.frets], baseFret: match.baseFret };
     }
   }
 

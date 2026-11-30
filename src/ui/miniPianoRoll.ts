@@ -3,7 +3,7 @@ import type { CompiledSong } from '../core/compiler';
 import type { NoteEvent, SongProject } from '../core/model';
 import type { LoopBarRange } from '../core/playbackControl';
 import type { SongVisualDiff } from '../core/songDiff';
-import { NOTE_NAMES_SHARP } from '../core/theory';
+import { keyName } from '../core/theory';
 
 export interface MiniPianoRollOptions {
   collapsed?: boolean;
@@ -207,7 +207,7 @@ export function renderMiniPianoRollHtml(
   const hasCoach = Boolean(
     coachCompare && (coachCompare.changedChordBars.length > 0 || coachCompare.ghostNotes.length > 0)
   );
-  const keyLabel = `${NOTE_NAMES_SHARP[project.keyRoot]} ${project.mode === 'major' ? '장조' : '단조'}`;
+  const keyLabel = `${keyName(project.keyRoot, project.mode)} ${project.mode === 'major' ? '장조' : '단조'}`;
 
   let diffBannerHtml = '';
   if (hasDiff && diff) {

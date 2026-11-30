@@ -408,9 +408,9 @@
           "unlockedConceptKo": "단조 ♭VI-♭VII 상행 긴장",
           "titleKo": "[종합] 보스전 긴장감 완성하기",
           "stageTagKo": "유닛 2 종합",
-          "goalSummaryKo": "으뜸화음만 반복하는 보스전 루프다. 3마디를 vi(단조에서 ♭VI), 4마디를 vii°(단조에서 ♭VII)로 바꿔 계단처럼 올라가는 긴장을 만들고, 당김음 변형으로 리듬을 몰아쳐 보자.",
+          "goalSummaryKo": "으뜸화음만 반복하는 C 단조 보스전 루프다. 3마디를 ♭VI(A♭), 4마디를 ♭VII(B♭)로 바꿔 계단처럼 올라가는 긴장을 만들고, 당김음 변형으로 리듬을 몰아쳐 보자.",
           "whyKo": "단조에서 ♭VI → ♭VII → i 로 한 음씩 올라가는 진행은 영웅적이면서 비장한 느낌을 준다. 여기에 박을 앞당기는 당김음을 더하면 쫓기는 듯한 전투 리듬이 완성된다.",
-          "hintKo": "L2 변형 체인에서 3마디 코드를 'vi', 4마디를 'vii°'로 바꾼다(단조에서는 장화음으로 바뀐다). '당김음 그루브 (Syncopation)' 카드를 켠다.",
+          "hintKo": "L2 변형 체인에서 3마디 코드를 '♭VI · A♭', 4마디를 '♭VII · B♭'로 바꾼다. 그다음 '당김음 그루브 (Syncopation)' 카드를 켠다.",
           "initialProject": {
             "activeLayer": "L2",
             "mode": "minor",
@@ -432,13 +432,13 @@
               "type": "bar_chord_degree",
               "barIndex": 2,
               "degree": "vi",
-              "labelKo": "3마디 코드를 vi(단조에서 ♭VI)로 바꾸기"
+              "labelKo": "3마디 코드를 ♭VI(A♭)로 바꾸기"
             },
             {
               "type": "bar_chord_degree",
               "barIndex": 3,
               "degree": "vii°",
-              "labelKo": "4마디 코드를 vii°(단조에서 ♭VII)로 바꾸기"
+              "labelKo": "4마디 코드를 ♭VII(B♭)로 바꾸기"
             },
             {
               "type": "modifier_enabled",

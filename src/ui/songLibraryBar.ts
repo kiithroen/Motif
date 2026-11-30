@@ -1,6 +1,6 @@
 import { PRESETS } from '../core/model';
 import { type SavedSongSlot, type SongLibraryState, getActiveSlot } from '../core/projectLibrary';
-import { NOTE_NAMES_SHARP } from '../core/theory';
+import { keyName } from '../core/theory';
 
 export interface SongLibraryNotice {
   kind: 'info' | 'error';
@@ -39,7 +39,7 @@ function escapeHtml(text: string): string {
 }
 
 function formatSlotMeta(slot: SavedSongSlot): string {
-  const key = NOTE_NAMES_SHARP[slot.project.keyRoot] ?? 'C';
+  const key = keyName(slot.project.keyRoot, slot.project.mode);
   const mode = slot.project.mode === 'major' ? '장조' : '단조';
   return `${key} ${mode} · ${slot.project.bars}마디`;
 }

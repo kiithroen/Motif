@@ -14,6 +14,7 @@ import {
   type DrumStepPattern,
   type ModifierId,
   type NoteEvent,
+  type ProgressionPreset,
   type SongProject,
   cloneProject,
 } from '../core/model';
@@ -54,6 +55,8 @@ import {
   classifyPitch,
   getScalePitchClasses,
   isWhiteKey,
+  degreeLabel,
+  keyUsesFlats,
   koreanNoteName,
   noteName,
   resolveChord,
@@ -647,6 +650,13 @@ function wireTabs(container: HTMLElement, project: SongProject, callbacks: Layer
   });
 }
 
+/** 진행 카드에 보일 실제 코드 이름. 지금 고른 키·조성으로 계산하므로 조를 바꾸면 이름도 따라 바뀐다. */
+function describeProgressionChords(p: ProgressionPreset, keyRoot: number, mode: ScaleMode): string {
+  return p.degrees
+    .map((deg, idx) => resolveChord(deg, keyRoot, mode, 'triad', p.inversions?.[idx] ?? 0).symbol)
+    .join(' - ');
+}
+
 function renderL1Body(project: SongProject): string {
   const showAdvanced = getShowAdvancedTemplates();
   const progs = PRESETS.progressions
@@ -656,7 +666,8 @@ function renderL1Body(project: SongProject): string {
       <button class="choice-card${project.blocks.progressionId === p.id ? ' selected' : ''}" data-prog="${p.id}" type="button">
         <div class="choice-card-title">${p.nameKo}${renderAdvancedBadge(p)}</div>
         <div class="choice-card-desc">${p.moodKo}</div>
-        <div class="choice-card-meta" title="도수: 조의 몇 번째 음 위에 쌓은 코드인지 나타내는 로마 숫자. 조를 바꿔도 진행의 느낌은 같다.">도수 ${p.degrees.join(' · ')}</div>
+        <div class="choice-card-chords">${describeProgressionChords(p, project.keyRoot, project.mode)}</div>
+        <div class="choice-card-meta" title="도수: 조의 몇 번째 음 위에 쌓은 코드인지 나타내는 로마 숫자. 조를 바꿔도 진행의 느낌은 같다.">도수 ${p.degrees.map((d) => degreeLabel(d, project.mode)).join(' · ')}</div>
       </button>`
     )
     .join('');
@@ -818,10 +829,14 @@ function renderChordSelectOptions(
   keyRoot: number,
   mode: ScaleMode
 ): string {
+  // 단조에서는 IV 와 iv 슬롯이 같은 Fm(iv) 화음이 되므로, 고르지 않은 쪽 하나는 목록에서 뺀다.
+  const hiddenDuplicate: DegreeSymbol | null =
+    mode === 'minor' ? (selectedDegree === 'iv' ? 'IV' : 'iv') : null;
   return PRESETS.availableDegrees
+    .filter((deg) => deg !== hiddenDuplicate)
     .map((deg) => {
       const chordName = resolveChord(deg, keyRoot, mode).baseSymbol;
-      return `<option value="${deg}"${deg === selectedDegree ? ' selected' : ''}>${deg} · ${chordName}</option>`;
+      return `<option value="${deg}"${deg === selectedDegree ? ' selected' : ''}>${degreeLabel(deg, mode)} · ${chordName}</option>`;
     })
     .join('');
 }
@@ -1214,7 +1229,8 @@ function applyNoteGroupGeometry(
   midi: number,
   duration: number,
   role: HarmonicRole,
-  metrics: PianoRollMetrics
+  metrics: PianoRollMetrics,
+  flats = false
 ): void {
   const rowIdx = metrics.maxMidi - midi;
   const x = step * metrics.stepW + 1;
@@ -1237,7 +1253,7 @@ function applyNoteGroupGeometry(
   if (label) {
     label.setAttribute('x', String(x + 5));
     label.setAttribute('y', String(y + Math.round(metrics.rowH * 0.62)));
-    label.textContent = duration >= 2 ? koreanNoteName(midi) : '';
+    label.textContent = duration >= 2 ? koreanNoteName(midi, false, flats) : '';
   }
 
   const handle = group.querySelector<SVGRectElement>('.pr-note-resize');
@@ -1395,6 +1411,7 @@ function renderL3Body(
   } = { showDurationPicker: true, showUnbake: false }
 ): string {
   const simple = Boolean(opts.simple);
+  const flats = keyUsesFlats(project.keyRoot, project.mode);
   const track: L3EditTrack = opts.track ?? 'melody';
   const trackTabsHtml = opts.showTrackTabs ? renderL3TrackTabs(track, project) : '';
   if (track === 'drums') {
@@ -1437,9 +1454,9 @@ function renderL3Body(
     const rowIdx = maxMidi - midi;
     const y = rowIdx * rowH;
     keysHtml += `
-      <div class="pr-key ${white ? 'white' : 'black'}${inScale ? ' in-scale' : ''}" data-midi="${midi}" style="height:${rowH}px" title="클릭해 ${koreanNoteName(midi, true)} 미리듣기">
-        <span>${koreanNoteName(midi, true)}</span>
-        <span>${noteName(midi)}</span>
+      <div class="pr-key ${white ? 'white' : 'black'}${inScale ? ' in-scale' : ''}" data-midi="${midi}" style="height:${rowH}px" title="클릭해 ${koreanNoteName(midi, true, flats)} 미리듣기">
+        <span>${koreanNoteName(midi, true, flats)}</span>
+        <span>${noteName(midi, true, flats)}</span>
       </div>
     `;
     const rowFill = inScale ? (white ? 'rgba(56,189,248,0.06)' : 'rgba(56,189,248,0.03)') : 'rgba(0,0,0,0.22)';
@@ -1632,7 +1649,7 @@ function renderL3Body(
           : track === 'pad'
             ? '#2dd4bf'
             : noteRoleColor(n.role ?? 'passing');
-    const label = n.duration >= 2 ? koreanNoteName(n.midi) : '';
+    const label = n.duration >= 2 ? koreanNoteName(n.midi, false, flats) : '';
     const isSelected = Boolean(opts.selectedIds?.has(n.id));
     const isDiffAdded = track === 'melody' && Boolean(visualDiff?.addedMelodyIds.has(n.id));
     const isDiffChanged = track === 'melody' && Boolean(visualDiff?.changedMelodyIds.has(n.id));
@@ -1656,7 +1673,7 @@ function renderL3Body(
       const y = rowIdx * rowH + 2;
       const w = Math.max(stepW - 2, r.duration * stepW - 2);
       const h = rowH - 4;
-      const label = r.duration >= 2 ? koreanNoteName(r.midi) : '';
+      const label = r.duration >= 2 ? koreanNoteName(r.midi, false, flats) : '';
       ghostNoteRects += `
         <g class="pr-diff-removed-note" pointer-events="none">
           <rect class="pr-diff-removed-body" x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/>
@@ -2750,7 +2767,7 @@ function wireL3Events(
         if (nextDuration !== curDuration) {
           curDuration = nextDuration;
           const liveRole = computeLiveRole(compiled, project, targetNote.step, targetNote.midi, curDuration);
-          applyNoteGroupGeometry(noteGroup, targetNote.step, targetNote.midi, curDuration, liveRole, metrics);
+          applyNoteGroupGeometry(noteGroup, targetNote.step, targetNote.midi, curDuration, liveRole, metrics, keyUsesFlats(project.keyRoot, project.mode));
         }
       };
 
@@ -2762,7 +2779,8 @@ function wireL3Events(
           targetNote.midi,
           targetNote.duration,
           targetNote.role ?? 'passing',
-          metrics
+          metrics,
+          keyUsesFlats(project.keyRoot, project.mode)
         );
       };
 
@@ -2829,7 +2847,7 @@ function wireL3Events(
       for (const dn of dragNotes) {
         const g = dragGroups.get(dn.id);
         if (g) {
-          applyNoteGroupGeometry(g, dn.step, dn.midi, dn.duration, dn.role ?? 'passing', metrics);
+          applyNoteGroupGeometry(g, dn.step, dn.midi, dn.duration, dn.role ?? 'passing', metrics, keyUsesFlats(project.keyRoot, project.mode));
         }
       }
     };
@@ -2881,7 +2899,7 @@ function wireL3Events(
           const nm = dn.midi + curDeltaMidi;
           const previewDur = Math.max(1, Math.min(dn.duration, compiled.totalSteps - ns));
           const liveRole = computeLiveRole(compiled, project, ns, nm, previewDur);
-          applyNoteGroupGeometry(g, ns, nm, previewDur, liveRole, metrics);
+          applyNoteGroupGeometry(g, ns, nm, previewDur, liveRole, metrics, keyUsesFlats(project.keyRoot, project.mode));
         }
       }
     };

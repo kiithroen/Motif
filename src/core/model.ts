@@ -123,6 +123,8 @@ export interface ProgressionPreset {
   nameKo: string;
   moodKo: string;
   degrees: DegreeSymbol[];
+  /** 마디별 전위(0 근음, 1 1전위, 2 2전위). 없거나 0 이면 근음 위치다. */
+  inversions?: ChordInversion[];
   /** true 면 고급 템플릿 보기를 켰을 때만 목록에 보인다. */
   advanced?: boolean;
 }
@@ -306,10 +308,9 @@ export function buildChordsFromProgression(progressionId: string, bars: BarCount
   const prog = PRESETS.progressions.find((p) => p.id === progressionId) ?? PRESETS.progressions[0];
   const slots: ChordSlot[] = [];
   for (let bar = 0; bar < bars; bar++) {
-    slots.push({
-      bar,
-      degree: prog.degrees[bar % prog.degrees.length],
-    });
+    const idx = bar % prog.degrees.length;
+    const inversion = prog.inversions?.[idx] ?? 0;
+    slots.push(inversion > 0 ? { bar, degree: prog.degrees[idx], inversion } : { bar, degree: prog.degrees[idx] });
   }
   return slots;
 }

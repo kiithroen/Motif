@@ -16,86 +16,87 @@
   "progressions": [
     {
       "id": "royal_pop",
-      "nameKo": "밝은 팝 기본 (C-G-Am-F)",
-      "moodKo": "밝고 익숙한 팝 감성 (도-솔-라-파)",
+      "nameKo": "밝은 팝 기본",
+      "moodKo": "밝고 익숙한 팝 감성",
       "degrees": ["I", "V", "vi", "IV"]
     },
     {
       "id": "emotional_4536",
-      "nameKo": "서정적 K-팝 (F-G-Em-Am)",
-      "moodKo": "여운 있고 서정적인 진행 (파-솔-미-라)",
+      "nameKo": "서정적 K-팝",
+      "moodKo": "여운 있고 서정적인 진행",
       "degrees": ["IV", "V", "iii", "vi"]
     },
     {
       "id": "sad_6415",
-      "nameKo": "차분한 아련함 (Am-F-C-G)",
-      "moodKo": "차분하게 시작해 벅차오르는 진행 (라-파-도-솔)",
+      "nameKo": "차분한 아련함",
+      "moodKo": "차분하게 시작해 벅차오르는 진행",
       "degrees": ["vi", "IV", "I", "V"]
     },
     {
       "id": "lofi_2516",
-      "nameKo": "따뜻한 로파이 (Dm-G7-C-Am)",
+      "nameKo": "따뜻한 로파이",
       "moodKo": "세련된 세븐스 풍의 순환",
       "degrees": ["ii", "V7", "I", "vi"]
     },
     {
       "id": "canon",
       "nameKo": "파헬벨 캐논 8마디",
-      "moodKo": "고전적인 순차 하행 진행 (C-G-Am-Em-F-C-F-G)",
-      "degrees": ["I", "V", "vi", "iii", "IV", "I", "IV", "V"]
+      "moodKo": "전위 화음으로 베이스가 한 계단씩 내려가는 바로크 진행",
+      "degrees": ["I", "V", "vi", "iii", "IV", "I", "IV", "V"],
+      "inversions": [0, 1, 0, 1, 0, 1, 0, 0]
     },
     {
       "id": "doo_wop_1645",
-      "nameKo": "50년대 두왑 (C-Am-F-G)",
-      "moodKo": "올디스 팝·발라드의 따뜻한 순환 (도-라-파-솔)",
+      "nameKo": "50년대 두왑",
+      "moodKo": "올디스 팝·발라드의 따뜻한 순환",
       "degrees": ["I", "vi", "IV", "V"],
       "advanced": true
     },
     {
       "id": "jazz_turnaround_1625",
-      "nameKo": "재즈 턴어라운드 (C-Am-Dm-G7)",
+      "nameKo": "재즈 턴어라운드",
       "moodKo": "ii-V 로 으뜸화음에 끌려 돌아오는 세련된 순환",
       "degrees": ["I", "vi", "ii", "V7"],
       "advanced": true
     },
     {
       "id": "rock_1454",
-      "nameKo": "록·컨트리 기본 (C-F-G-F)",
+      "nameKo": "록·컨트리 기본",
       "moodKo": "주요 3화음만 오가는 단단하고 시원한 진행",
       "degrees": ["I", "IV", "V", "IV"],
       "advanced": true
     },
     {
       "id": "minor_plagal_14iv1",
-      "nameKo": "마이너 서브도미넌트 (C-F-Fm-C)",
+      "nameKo": "마이너 서브도미넌트",
       "moodKo": "IV 를 iv 로 어둡게 바꿔 먹먹하게 착지하는 진행",
       "degrees": ["I", "IV", "iv", "I"],
       "advanced": true
     },
     {
       "id": "descending_4321",
-      "nameKo": "하행 계단 (F-Em-Dm-C)",
+      "nameKo": "하행 계단",
       "moodKo": "베이스가 한 계단씩 내려와 편안하게 마무리한다",
       "degrees": ["IV", "iii", "ii", "I"],
       "advanced": true
     },
     {
       "id": "anthem_6451",
-      "nameKo": "벅찬 엔딩 (Am-F-G-C)",
+      "nameKo": "벅찬 엔딩",
       "moodKo": "단조로 시작해 장조로 터지는 응원가 진행",
       "degrees": ["vi", "IV", "V", "I"],
       "advanced": true
     },
     {
       "id": "circle_of_fifths_8",
-      "nameKo": "5도권 순환 8마디 (C-F-Bdim-Em-Am-Dm-G-C)",
+      "nameKo": "5도권 순환 8마디",
       "moodKo": "근음이 4도씩 올라가며 끝없이 이어지는 바로크풍 순환",
       "degrees": ["I", "IV", "vii°", "iii", "vi", "ii", "V", "I"],
       "advanced": true
     },
     {
       "id": "k_ballad_8",
-      "nameKo": "K-발라드 8마디 (F-G-Em-Am-Dm-G-C-C)",
+      "nameKo": "K-발라드 8마디",
       "moodKo": "4-5-3-6 으로 쌓아 올린 뒤 ii-V-I 로 감정을 정리한다",
       "degrees": ["IV", "V", "iii", "vi", "ii", "V", "I", "I"],
       "advanced": true
@@ -451,8 +452,8 @@
   "modifiers": [
     {
       "id": "modal_borrow",
-      "nameKo": "아련한 대리화음 (IV -> iv)",
-      "descKo": "4번째 마디(또는 IV 도수)를 마이너로 바꿔 먹먹한 여운을 더한다",
+      "nameKo": "아련한 차용화음 (IV -> iv)",
+      "descKo": "IV 도수(없으면 4번째 마디)를 같은 으뜸음 단조에서 빌려 온 iv 로 바꿔 먹먹한 여운을 더한다",
       "defaultEnabled": false,
       "defaultAmount": 0.8
     },

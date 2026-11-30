@@ -2,6 +2,7 @@ import { type CompiledSong, resolveChordAtStep } from './compiler';
 import { PRESETS, type SongProject, cloneProject } from './model';
 import {
   getScalePitchClasses,
+  keyUsesFlats,
   koreanNoteName,
   nearestChordTone,
   noteName,
@@ -46,6 +47,9 @@ export function analyzeSong(compiled: CompiledSong, project: SongProject): Diagn
   const melody = compiled.melody;
   const issues: DiagnosisIssue[] = [];
   const scalePcs = new Set(getScalePitchClasses(project.keyRoot, project.mode));
+  const flats = keyUsesFlats(project.keyRoot, project.mode);
+  const kName = (midi: number) => koreanNoteName(midi, false, flats);
+  const eName = (midi: number) => noteName(midi, true, flats);
 
   // 1. 강박/긴 음가 화성 충돌 (clash) 검사
   const clashNotes = melody.filter((n) => n.role === 'clash');
@@ -61,7 +65,7 @@ export function analyzeSong(compiled: CompiledSong, project: SongProject): Diagn
       severity: 'warn',
       bar: bar + 1,
       title: `${bar + 1}마디 화음 충돌음 ${clashNotes.length}개`,
-      explanation: `${bar + 1}마디 ${chord.symbol}(${chord.koreanRoot}) 반주와 ${koreanNoteName(first.midi)}(${noteName(first.midi)}) 음이 어긋나 부딪힌다. 가까운 코드 구성음 ${koreanNoteName(fixedPitch)}(${noteName(fixedPitch)})로 옮기면 자연스럽게 어울린다.`,
+      explanation: `${bar + 1}마디 ${chord.symbol}(${chord.koreanRoot}) 반주와 ${kName(first.midi)}(${eName(first.midi)}) 음이 어긋나 부딪힌다. 가까운 코드 구성음 ${kName(fixedPitch)}(${eName(fixedPitch)})로 옮기면 자연스럽게 어울린다.`,
       affectedNoteIds: affectedIds,
       applyFix: (proj) => {
         const next = cloneProject(proj);
@@ -92,7 +96,7 @@ export function analyzeSong(compiled: CompiledSong, project: SongProject): Diagn
       severity: 'tip',
       bar: bar + 1,
       title: `${bar + 1}마디 음계 밖 음표 ${outNotes.length}개`,
-      explanation: `${koreanNoteName(first.midi)}(${noteName(first.midi)}) 음이 현재 키 음계를 벗어났다. 의도한 임시표가 아니라면 ${koreanNoteName(fixed)}(${noteName(fixed)})로 맞추는 편이 안정적이다.`,
+      explanation: `${kName(first.midi)}(${eName(first.midi)}) 음이 현재 키 음계를 벗어났다. 의도한 임시표가 아니라면 ${kName(fixed)}(${eName(fixed)})로 맞추는 편이 안정적이다.`,
       affectedNoteIds: affectedIds,
       applyFix: (proj) => {
         const next = cloneProject(proj);
@@ -322,7 +326,7 @@ export function analyzeSong(compiled: CompiledSong, project: SongProject): Diagn
         severity: 'tip',
         bar: project.bars,
         title: `마지막 마디가 끝맺지 않고 열려 있음`,
-        explanation: `마지막 음이 ${koreanNoteName(last.midi)}(${noteName(last.midi)})라 다음을 기다리는 느낌이 남는다. 곡의 으뜸음 ${koreanNoteName(resolvedMidi)}(${noteName(resolvedMidi)})로 끝내면 깔끔하게 마무리된다.`,
+        explanation: `마지막 음이 ${kName(last.midi)}(${eName(last.midi)})라 다음을 기다리는 느낌이 남는다. 곡의 으뜸음 ${kName(resolvedMidi)}(${eName(resolvedMidi)})로 끝내면 깔끔하게 마무리된다.`,
         affectedNoteIds: [last.id],
         applyFix: (proj) => {
           const next = cloneProject(proj);

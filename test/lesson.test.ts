@@ -37,8 +37,7 @@ describe('Practical 12-mission curriculum (4 units x 3 missions)', () => {
     m2.mode = 'minor';
     m2.blocks.grooveId = 'ballad_arp';
     expect(evaluateLesson('m02_mode_progression', m2).passed).toBe(false);
-    m2.blocks.progressionId = 'sad_6415';
-    m2.chain = unpackBlocksToChain(m2.blocks, m2.bars, m2.chain.modifiers);
+    m2.bpm = 80;
     expect(evaluateLesson('m02_mode_progression', m2).passed).toBe(true);
 
     // 3
