@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { analyzeSong } from '../src/core/analyzer';
 import {
   BASIC_LESSONS,
+  applyEarCheck,
   compileCompareDemo,
   createBasicLessonProject,
   evaluateBasicLesson,
   getBasicLessonById,
   getBasicUnits,
+  melodySignature,
+  usesEarCheck,
 } from '../src/core/basics';
 import { compileSong } from '../src/core/compiler';
 
@@ -193,5 +196,43 @@ describe('Basics 14-lesson curriculum (4 units: 4+3+4+3)', () => {
     l13.chain.chords[0].degree = 'ii';
     l13.chain.chords[3].degree = 'iv';
     expect(evaluateBasicLesson('c6_chord_color', l13).passed).toBe(false);
+  });
+
+  it('grades the blind ear drill only on submit and reveals chord tones after the allowed attempts', () => {
+    const lesson = getBasicLessonById('b03_ear_triads');
+    expect(usesEarCheck(lesson)).toBe(true);
+    const max = lesson.earCheckAttempts!;
+    const run = (project: ReturnType<typeof createBasicLessonProject>, attempts: number, submitted: string | null) => {
+      const compiled = compileSong(project);
+      return applyEarCheck(lesson, project, compiled, evaluateBasicLesson(lesson.id, project, compiled), {
+        attempts,
+        submittedSignature: submitted,
+      });
+    };
+
+    const solved = createBasicLessonProject(lesson.id);
+    [64, 67, 69, 65].forEach((midi, i) => {
+      solved.bakedMelody[i] = { ...solved.bakedMelody[i], midi };
+    });
+    // 정답이어도 확인 전에는 통과도, 맞은 항목도 보이지 않는다.
+    const before = run(solved, 0, null);
+    expect(before.evaluation.passed).toBe(false);
+    expect(before.evaluation.checks.every((c) => !c.passed)).toBe(true);
+    // 확인하면 통과한다.
+    expect(run(solved, 1, melodySignature(solved)).evaluation.passed).toBe(true);
+
+    // 틀린 마디만 알려 주고, 확인 뒤 멜로디를 바꾸면 다시 확인해야 한다.
+    const partial = createBasicLessonProject(lesson.id);
+    partial.bakedMelody[0] = { ...partial.bakedMelody[0], midi: 64 };
+    const sig = melodySignature(partial);
+    const checked = run(partial, 1, sig);
+    expect(checked.view.wrongBars).toEqual([1, 2, 3]);
+    expect(checked.view.revealed).toBe(false);
+    partial.bakedMelody[1] = { ...partial.bakedMelody[1], midi: 67 };
+    expect(run(partial, 1, sig).view.submitted).toBe(false);
+
+    // 기회를 다 쓰면 구성음을 보여 준다(통과 전까지).
+    expect(run(partial, max, melodySignature(partial)).view.revealed).toBe(true);
+    expect(run(solved, max, melodySignature(solved)).view.revealed).toBe(false);
   });
 });

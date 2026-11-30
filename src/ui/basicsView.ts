@@ -1,4 +1,5 @@
 import {
+  type EarCheckView,
   BASIC_LESSONS,
   type BasicLessonDefinition,
   type BasicLessonEvaluation,
@@ -38,6 +39,8 @@ export interface BasicsViewState {
   selectedPickBar: number;
   chordView: ChordInstrument;
   loopRange?: LoopBarRange | null;
+  /** '정답 확인'으로 채점하는 귀 훈련 강의 상태. */
+  earCheck?: EarCheckView;
 }
 
 export interface BasicsViewCallbacks {
@@ -59,6 +62,7 @@ export interface BasicsViewCallbacks {
   onOpenInFreeSketch: () => void;
   onSeekBar?: (barIdx: number) => void;
   onLoopRangeChange?: (range: LoopBarRange | null) => void;
+  onSubmitEarCheck?: () => void;
 }
 
 const SOLFEGE_KEYS = [
@@ -82,6 +86,34 @@ const CHORD_SWAP_DEGREES: DegreeSymbol[] = ['I', 'ii', 'iii', 'IV', 'iv', 'V', '
 
 function chordSwapLabel(degree: DegreeSymbol, keyRoot: number, mode: SongProject['mode']): string {
   return `${resolveChord(degree, keyRoot, mode).baseSymbol} (${degreeLabel(degree, mode)})`;
+}
+
+function renderEarCheckBox(view: EarCheckView | undefined, perBar: boolean): string {
+  if (!view) return '';
+  const left = Math.max(0, view.maxAttempts - view.attempts);
+  let msg: string;
+  let tone = '';
+  if (!view.submitted) {
+    msg = view.revealed
+      ? '확인 기회를 다 써서 이제 카드와 건반에 구성음을 보여 준다. 소리와 비교해 고친 뒤 다시 확인해 보자.'
+      : `귀로만 고른 뒤 '정답 확인'을 누르면 채점한다. 구성음을 보여 주기 전까지 ${left}번 확인할 수 있다.`;
+  } else if (view.wrongBars.length === 0) {
+    msg = '전부 맞았다! 귀로 구성음을 찾아냈다.';
+    tone = ' good';
+  } else {
+    const bars = view.wrongBars.map((b) => `${b + 1}마디`).join('·');
+    msg = perBar
+      ? `${bars}가 아직 반주와 어긋난다. 그 마디 반주를 다시 듣고 다른 음을 골라 보자.${view.revealed ? ' 이제 구성음을 보여 준다.' : ` 남은 기회 ${left}번.`}`
+      : `아직 어긋난 곳이 있다.${view.revealed ? '' : ` 남은 기회 ${left}번.`}`;
+    tone = ' warn';
+  }
+  const disabled = view.submitted ? ' disabled' : '';
+  return `
+    <div class="ear-check-box${tone}">
+      <p>${msg}</p>
+      <button class="btn btn-primary" id="btn-ear-check" type="button"${disabled}>정답 확인</button>
+    </div>
+  `;
 }
 
 function kindBadgeClass(tag: BasicLessonKindTag): string {
@@ -196,14 +228,18 @@ function renderChordTonePickBody(
       const note = compiled.melody.find((n) => n.step === b * 16);
       const tones = chord.pitchClasses.map((pc) => koreanNoteName(pc, false, keyUsesFlats(project.keyRoot, project.mode))).join(' · ');
       const noteLabel = note ? pickNoteLabel(note.midi) : '없음';
+      // 귀 훈련 중에는 맞고 틀림을 보이지 않는다. 채점은 '정답 확인'에서 한다.
       const statusText = !note
         ? '음을 골라 보자'
-        : note.role === 'chord_tone'
+        : hidePickLabels
+          ? '골랐음'
+          : note.role === 'chord_tone'
           ? '어울림 (구성음)'
           : note.role === 'clash'
             ? '부딪힘 (충돌음)'
             : '긴장음';
-      const statusCls = !note ? '' : note.role === 'chord_tone' ? 'good' : note.role === 'clash' ? 'warn' : '';
+      const statusCls =
+        !note || hidePickLabels ? '' : note.role === 'chord_tone' ? 'good' : note.role === 'clash' ? 'warn' : '';
       return `
         <button class="pick-chord-card${safeSelectedBar === b ? ' selected' : ''}" data-pick-bar="${b}" type="button">
           <div class="pick-chord-info">
@@ -212,7 +248,7 @@ function renderChordTonePickBody(
             <span class="pick-tones">${hidePickLabels ? '귀로 어울리는 음 찾기' : `구성음: ${tones}`}</span>
             <span class="pick-current ${statusCls}">현재 음: ${noteLabel} · ${statusText}</span>
           </div>
-          ${buildChordVisualSvg(chord, chordView)}
+          ${hidePickLabels ? '' : buildChordVisualSvg(chord, chordView)}
         </button>
       `;
     })
@@ -253,7 +289,11 @@ function renderChordTonePickBody(
   }).join('');
 
   let feedbackMsg = `${safeSelectedBar + 1}마디 ${activeChord.symbol} 코드(${activeTones}) 위에 올릴 음을 아래 건반에서 눌러 소리를 들어 보자.`;
-  if (activeNote) {
+  if (hidePickLabels) {
+    feedbackMsg = activeNote
+      ? `'${koreanNoteName(activeNote.midi)}'를 골랐다. 반주와 한 몸처럼 들리는지, 탁하게 떨리는지 귀로 판단해 보자. 네 마디를 다 고르면 '정답 확인'을 누른다.`
+      : `${safeSelectedBar + 1}마디 카드를 눌러 반주를 먼저 듣고, 아래 건반을 하나씩 눌러 가장 잘 녹아드는 음을 골라 보자.`;
+  } else if (activeNote) {
     const nm = koreanNoteName(activeNote.midi);
     if (activeNote.role === 'chord_tone') {
       feedbackMsg = `좋아! '${nm}' 음은 ${activeChord.symbol} 코드(${activeTones}) 안에 들어 있어 부드럽게 어울린다.`;
@@ -416,8 +456,8 @@ export function renderBasicsView(
       targetPickBars,
       activePickBar,
       state.chordView,
-      Boolean(lesson.hidePickLabels),
-      state.showHint
+      Boolean(lesson.hidePickLabels) && !state.earCheck?.revealed,
+      state.showHint || Boolean(state.earCheck?.revealed)
     );
   } else if (lesson.workspaceKind === 'chord_swap') {
     workspaceHtml = renderChordSwapBody(project, compiled, state.chordView);
@@ -499,6 +539,7 @@ export function renderBasicsView(
             </div>
           </div>
 
+          ${renderEarCheckBox(state.earCheck, Boolean(lesson.pickBars && lesson.workspaceKind === 'chord_tone_pick'))}
           <div class="learn-checklist-box">
             <ul class="lesson-checklist">${checklistHtml}</ul>
             ${state.showHint ? `<div class="lesson-hint"><strong>힌트:</strong> ${lesson.hintKo}</div>` : ''}
@@ -543,6 +584,7 @@ export function renderBasicsView(
   container.querySelector('#btn-basics-undo')?.addEventListener('click', callbacks.onUndo);
   container.querySelector('#btn-basics-hint')?.addEventListener('click', callbacks.onToggleHint);
   container.querySelector('#btn-basics-reset')?.addEventListener('click', callbacks.onReset);
+  container.querySelector('#btn-ear-check')?.addEventListener('click', () => callbacks.onSubmitEarCheck?.());
   container.querySelector('#btn-basics-missions')?.addEventListener('click', callbacks.onGoToMissions);
   container.querySelector('#btn-basics-open-free')?.addEventListener('click', callbacks.onOpenInFreeSketch);
   container.querySelector('#btn-basics-to-free')?.addEventListener('click', callbacks.onOpenInFreeSketch);

@@ -108,6 +108,11 @@ export interface BasicLessonDefinition {
   workspaceKind: BasicLessonWorkspaceKind;
   pickBars?: number[];
   hidePickLabels?: boolean;
+  /**
+   * 0 보다 크면 '정답 확인'을 눌러야 채점하는 귀 훈련 강이다. 값은 구성음을 보여 주기 전까지의 확인 기회 수다.
+   * 고르는 대로 정답이 표시되면 귀 대신 눈으로 풀게 되므로, 확인 전에는 맞고 틀림을 보이지 않는다.
+   */
+  earCheckAttempts?: number;
   showDurationPicker?: boolean;
   /** 피아노롤 편집 도구 범위. 기본은 드래그·추가·삭제만 보이는 'simple', 'full' 은 선택·배율·세기 레인까지 연다. */
   pianoRollTools?: 'simple' | 'full';
@@ -360,5 +365,79 @@ export function evaluateBasicLesson(
     checks,
     passedCount,
     totalCount: checks.length,
+  };
+}
+
+/** '정답 확인'을 눌러야 채점하는 귀 훈련 강인지. */
+export function usesEarCheck(lesson: BasicLessonDefinition): boolean {
+  return (lesson.earCheckAttempts ?? 0) > 0;
+}
+
+/** 채점할 때와 지금의 멜로디가 같은지 비교하는 서명. */
+export function melodySignature(project: SongProject): string {
+  return project.bakedMelody
+    .map((n) => `${n.step}:${n.midi}:${n.duration}`)
+    .sort()
+    .join('|');
+}
+
+/** 음 고르기 강의 마디별 채점. 마디 첫 박 음이 그 마디 화음의 구성음이면 맞은 것이다. */
+export function getPickBarResults(
+  lesson: BasicLessonDefinition,
+  compiled: CompiledSong
+): Array<{ bar: number; correct: boolean }> {
+  return (lesson.pickBars ?? [0, 1]).map((bar) => ({
+    bar,
+    correct: compiled.melody.some((n) => n.step === bar * 16 && n.role === 'chord_tone'),
+  }));
+}
+
+export interface EarCheckState {
+  attempts: number;
+  /** 마지막으로 '정답 확인'을 눌렀을 때의 멜로디 서명. 그 뒤 멜로디를 바꾸면 다시 확인해야 한다. */
+  submittedSignature: string | null;
+}
+
+export interface EarCheckView {
+  attempts: number;
+  maxAttempts: number;
+  /** 지금 멜로디로 확인을 마쳤는지. */
+  submitted: boolean;
+  /** 확인 기회를 다 써서 구성음을 보여 주는 중인지(통과 전까지). */
+  revealed: boolean;
+  wrongBars: number[];
+}
+
+/**
+ * 귀 훈련 강의 채점 결과를 화면용으로 정리한다. 확인 전에는 체크리스트를 모두 미통과로 가리고,
+ * 확인한 멜로디가 그대로일 때만 실제 결과를 보인다.
+ */
+export function applyEarCheck(
+  lesson: BasicLessonDefinition,
+  project: SongProject,
+  compiled: CompiledSong,
+  evaluation: BasicLessonEvaluation,
+  state: EarCheckState
+): { evaluation: BasicLessonEvaluation; view: EarCheckView } {
+  const maxAttempts = lesson.earCheckAttempts ?? 0;
+  const submitted = state.submittedSignature !== null && state.submittedSignature === melodySignature(project);
+  const shown: BasicLessonEvaluation = submitted
+    ? evaluation
+    : {
+        ...evaluation,
+        passed: false,
+        passedCount: 0,
+        checks: evaluation.checks.map((c) => ({ ...c, passed: false })),
+      };
+  const wrongBars = submitted ? getPickBarResults(lesson, compiled).filter((r) => !r.correct).map((r) => r.bar) : [];
+  return {
+    evaluation: shown,
+    view: {
+      attempts: state.attempts,
+      maxAttempts,
+      submitted,
+      revealed: state.attempts >= maxAttempts && !shown.passed,
+      wrongBars,
+    },
   };
 }

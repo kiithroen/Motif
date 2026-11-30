@@ -197,7 +197,7 @@
     "unlockedConceptKo": "장화음·단화음 귀로 판별",
     "categoryKo": "귀 훈련",
     "titleKo": "라벨 없이 귀로 장·단화음 구성음 찾기",
-    "subtitleKo": "이제 건반의 정답 표시는 숨겨져 있다. C(장)·G(장)·Am(단)·F(장) 4마디를 직접 눌러보고 귀로 어울리는 음을 찾아보자.",
+    "subtitleKo": "이제 건반의 정답 표시도, 고를 때마다 뜨던 맞음·틀림 표시도 없다. C(장)·G(장)·Am(단)·F(장) 4마디를 귀로만 골라 보고 '정답 확인'으로 채점하자.",
     "compareDemos": [
       {
         "id": "demo_b03_bad",
@@ -247,8 +247,9 @@
     "workspaceKind": "chord_tone_pick",
     "pickBars": [0, 1, 2, 3],
     "hidePickLabels": true,
+    "earCheckAttempts": 3,
     "goalSummaryKo": "1~4마디 카드를 차례대로 누르고, 라벨 힌트 없이 소리를 들어보며 각 마디 코드의 구성음을 골라 보자.",
-    "hintKo": "C(도·미·솔), G(솔·시·레), Am(라·도·미), F(파·라·도) 중 하나를 눌러 화음과 어우러지는지 확인하면 된다.",
+    "hintKo": "마디 카드를 눌러 반주를 먼저 듣고, 건반을 하나씩 눌러 비교한다. 소리가 탁하게 떨리면 반음 충돌, 반주 속으로 스며들면 구성음이다. 장화음은 밝게, 단화음(Am)은 차분하게 울린다는 것도 단서다.",
     "initialProject": {
       "bars": 4,
       "bpm": 84,
